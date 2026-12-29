@@ -37,8 +37,12 @@ export async function checkFilms(browser, origin) {
         assert.equal(page.url(), deepLink)
         assert.equal(await player.evaluate(v => v.src), info[0])
       }
+      const closed = await player.elementHandle()
       await page.keyboard.press('Escape')
-      await player.waitFor({state:'detached'})
+      await page.locator('dialog video').waitFor({state:'detached'})
+      assert.ok(await closed.evaluate(v => !v.hasAttribute('src') && v.paused && v.networkState === v.NETWORK_EMPTY),
+        'Closed player still has an active source for ' + info[0])
+      await closed.dispose()
     }
     assert.equal(clips.size, total)
     await page.getByRole('searchbox').fill('no film has this exact name')

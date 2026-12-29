@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, ArrowUpRight, Check, Link2, Play, Search } from 'lucide-react'
-import { examples, filmAsset, Header, Modal } from './common'
+import { examples, filmAsset, releaseOnClose, Header, Modal } from './common'
 import './examples.css'
 
 type Entry = {
@@ -36,7 +36,7 @@ function Screening({ film, close }: { film: Entry; close: () => void }) {
   }
   return (
     <Modal label={film.project + ' · ' + film.title} close={close}>
-      <video controls playsInline autoPlay src={asset(film, 'mp4')} poster={asset(film, 'jpg')}>
+      <video ref={releaseOnClose} controls playsInline autoPlay src={asset(film, 'mp4')} poster={asset(film, 'jpg')}>
         {film.captions && <track kind="captions" src={asset(film, 'en.vtt')} srcLang="en" label="English" />}
       </video>
       <div className="film-footer screening">

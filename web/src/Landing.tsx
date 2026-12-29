@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowRight, ArrowUpRight, Play } from 'lucide-react'
-import { Github, Header, Install, Modal, filmAsset, examples, repository } from './common'
+import { Github, Header, Install, Modal, filmAsset, releaseOnClose, examples, repository } from './common'
 import './landing.css'
 
 type Selection = { key: string; title: string }
@@ -79,7 +79,7 @@ export default function Landing() {
       </main>
       {film && (
         <Modal label={film.title} close={() => select(null)}>
-          <video controls playsInline autoPlay key={film.key} src={filmAsset(film.key, 'mp4')}>
+          <video ref={releaseOnClose} controls playsInline autoPlay key={film.key} src={filmAsset(film.key, 'mp4')}>
             <track kind="captions" src={filmAsset(film.key, 'en.vtt')} srcLang="en" label="English" />
           </video>
           <div className="film-footer">

@@ -1,6 +1,6 @@
 import { Clock3, Eye, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { filmAsset, looks } from './common'
+import { filmAsset, releaseOnClose, looks } from './common'
 import type { Style } from './model'
 import StyleArtwork from './StyleArtwork'
 
@@ -124,6 +124,7 @@ function Preview({ look, pinned }: { look: Look; pinned: RefObject<Style | null>
               </button>
             </div>
             <video
+              ref={releaseOnClose}
               aria-label={look.title}
               src={filmAsset(look.key, 'mp4')}
               poster={filmAsset(look.key, 'jpg')}

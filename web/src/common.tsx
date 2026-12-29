@@ -7,6 +7,16 @@ export function filmAsset(name: string, extension: 'mp4' | 'jpg' | 'en.vtt') {
   return '/films/' + name + '.' + extension + '?v=5'
 }
 
+// A detached player can keep downloading and stall the next film until garbage collection.
+export function releaseOnClose(video: HTMLVideoElement | null) {
+  if (!video) return
+  return () => {
+    video.pause()
+    video.removeAttribute('src')
+    video.load()
+  }
+}
+
 export const examples = [
   { key: 'launch', name: 'Launch', length: '0:22', title: 'Rove · The river loop' },
   { key: 'pro-max', name: 'Pro Max', length: '0:23', title: 'Rondo · Four seats together' },
