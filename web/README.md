@@ -1,0 +1,32 @@
+# Product Demo Studio
+
+Make a film from a public GitHub repository in a browser. For a recording of your running app, use the [local package](../README.md#film-your-own-app).
+
+## Run it locally
+
+Use Node.js 24. Run these commands from this folder.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [localhost:4185](http://localhost:4185). Paste a public repository link or sign in with GitHub to see your own public repositories. A brief can name a feature, duration in seconds or hex color. The editor suggests five scenes. Review their wording and timing before export.
+
+- **Source.** The server reads repository metadata, paths, a README and available screenshots from GitHub. It can read short interface labels from up to two public web entry files. It never builds or runs the repository. If a screenshot is missing, the film shows the source tree. Add your own product screenshot to show the interface instead.
+- **Direction.** The planner looks for evidence of features, actions and outcomes. It selects a graphic based on the project. No external model or paid key is required. Use **Agent prompt** to give the plan to your coding agent for a separate local shoot with the package.
+- **Export.** The browser renders at 30 frames per second and mixes sound effects. It tries 1080p, then 720p. The file is MP4 or WebM according to available encoders. Use recent desktop Chrome on HTTPS or localhost. The editor preview is silent. The review player has audio, a timeline, frame stepping, comments and download.
+- **Storage.** Drafts, screenshot uploads, rendered video and comments stay in this browser. Guest and signed-in libraries are separate. Clearing site data removes them. Download a copy before switching devices. Each new render replaces the last export and opens a new comment track.
+- **Privacy.** Check the imported text and screenshot before publishing. Public files may contain personal details. Source requests go to GitHub. Anonymous results are cached in memory for two minutes. Session cookies hold random identifiers. GitHub tokens stay in server memory for up to eight hours and are discarded on logout or restart. Revoke the app in GitHub settings to end its authorization.
+
+## Deploy
+
+Build and start with `npm run build` and `npm start`. Set `PORT` for external access. The web manifest in this folder targets a single Node.js process behind one trusted proxy. The server serves the production build, handles byte ranges for films, and keeps login state and request limits in memory.
+
+Set `GITHUB_CLIENT_ID` to your own GitHub OAuth app's public identifier when self-hosting. Enable device flow in GitHub for a host without a secret store. Leave the identifier empty to turn off sign-in. For authorization by redirect, also set `GITHUB_CLIENT_SECRET` and `APP_ORIGIN` on the server and register `/api/github/callback` on that origin. The integration requests public data only.
+
+Use `TRUST_PROXY=1` only when one trusted proxy appends the client address and the server cannot be reached directly. Without this setting, the server uses the socket address. Plan for GitHub's anonymous rate limit. The server allows 18 uncached anonymous imports per hour. Sign in to import against your own quota.
+
+## Checks
+
+Run `npm test` and `npm run build` here. For `npm run check:browser`, install the root dependencies too and have Google Chrome available. It starts a temporary production server with GitHub responses supplied by a fixture. It checks the media, editor, export, cancellation, saved projects and a narrow viewport. It also opens multiple tabs to check simultaneous comments, saving, deletion and sign-out.

@@ -22,3 +22,9 @@ Google Chrome and ffmpeg are not included. Each has its own licence.
 ## Your own media
 
 A lift copies images and fonts from your app. The licences of those files still apply to your lifts and your film.
+
+## Browser studio
+
+The separate application under `web/` uses Inter and IBM Plex Mono from the same sources listed above. Its examples are silent copies of films made with the bundled example project. The two walkthroughs use original visuals and sound effects.
+
+The web build includes React, React DOM and Scheduler (MIT), Lucide (ISC and MIT) and Mediabunny (Mozilla Public License 2.0). The lockfile pins the versions. The built site serves their notices and source links at `/licenses.txt`.

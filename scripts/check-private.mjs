@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const WORDS_FILE = '.private-words';
 
 // Exact text only: anything else on the same line is still checked.
-const ALLOWED = ['Copyright (c) 2026 Tread Labs', 'github.com/tread-labs-public/product-demo', '@tread-labs/product-demo'];
+const ALLOWED = ['https://product-demo.testnet.deployontread.com/', 'web/tread.json', 'web/.treadignore', 'Copyright (c) 2026 Tread Labs', 'github.com/tread-labs-public/product-demo', '@tread-labs/product-demo'];
 
 const IMAGE_SUFFIX = /\.(png|jpe?g|webp|gif|svg|avif|css|m?js|json|html|mp4)$/i;
 const SAFE_EMAIL = /^git@github\.com$|@([\w-]+\.)*(example\.(com|org|net)|[\w-]+\.(test|invalid|example))$/i;

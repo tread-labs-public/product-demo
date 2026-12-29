@@ -1,6 +1,12 @@
 # Product Demo
 
-Product Demo copies real parts of your web app and turns them into a short launch film, with a title, camera moves, captions, sound effects and an end card. You describe the film in JSON, and it renders on your own machine.
+[Open the studio](https://product-demo.testnet.deployontread.com/) · [Watch the demo](https://product-demo.testnet.deployontread.com/films/trailer.mp4) · [Follow the tutorial](https://product-demo.testnet.deployontread.com/films/tutorial.mp4)
+
+Paste a public GitHub link into the [browser studio](web/README.md) to make a storyboard. The studio reads the project description, file names, interface text and available screenshots. It never runs the repository. Edit the scenes, add your own screenshot and export a film in your browser. Drafts and comments stay on this device.
+
+## Capture a running app locally
+
+The Product Demo package copies real parts of your web app and turns them into a short launch film, with a title, camera moves, captions, sound effects and an end card. You describe the film in JSON, and it renders on your own machine.
 
 It does not record the screen. It copies the page itself, so text stays sharp when the camera moves in close.
 
@@ -52,7 +58,7 @@ It works with React, or anything else that runs in Chrome.
 
 > Read `node_modules/@tread-labs/product-demo/skills/product-demo/SKILL.md` and make a launch film of our new search page.
 
-Product Demo itself does not read your source. It copies the screens of your running app.
+The local package does not read your source. It copies the screens of your running app.
 
 **To do it yourself:**
 

@@ -1,0 +1,38 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.966
+Your code. In motion.
+Orange layers form a play button.
+
+00:00:03.000 --> 00:00:05.233
+Start with GitHub.
+Enter the Product Demo repository.
+
+00:00:05.233 --> 00:00:06.433
+Click Create storyboard.
+
+00:00:06.433 --> 00:00:08.966
+Direct the cut.
+The accent changes from green to orange.
+
+00:00:09.000 --> 00:00:10.300
+Click Render film.
+
+00:00:10.400 --> 00:00:12.766
+Review every frame.
+Play the film from the timeline.
+
+00:00:12.766 --> 00:00:15.700
+Code becomes a movie with a waveform.
+The film is ready for playback.
+
+00:00:15.700 --> 00:00:17.433
+Or run it locally.
+
+00:00:17.433 --> 00:00:20.066
+npm install -D @tread-labs/product-demo
+Four example films roll past.
+
+00:00:20.100 --> 00:00:24.000
+Product Demo
+github.com/tread-labs-public/product-demo

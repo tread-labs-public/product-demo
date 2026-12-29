@@ -1,0 +1,4 @@
+dist/
+checks/
+*.local
+*.log
