@@ -1,72 +1,63 @@
 WEBVTT
 
-00:00:00.382 --> 00:00:03.400
-Let’s turn a day in Tokyo
-into a product demo.
+00:00:00.373 --> 00:00:04.000
+On the Product Demo homepage,
+click Make a video.
 
-00:00:03.940 --> 00:00:06.360
-On the homepage, click Make a video.
+00:00:04.889 --> 00:00:08.300
+For your own app, paste a public
+GitHub link here.
 
-00:00:06.787 --> 00:00:10.200
-Here’s where you paste a link
-to a public GitHub repository.
+00:00:08.848 --> 00:00:13.160 line:0
+To follow along, choose Pawdex
+under Samples. No account needed.
 
-00:00:10.821 --> 00:00:13.838 line:0
-To follow along, click Daytrip under the box.
+00:00:13.553 --> 00:00:16.900
+Hover over the eye to preview
+the Pro Max style.
 
-00:00:14.475 --> 00:00:17.880
-Hover over the eye on Pro Max
-to see it in motion.
+00:00:17.633 --> 00:00:20.701
+Select the card, then click
+Create storyboard.
 
-00:00:18.740 --> 00:00:22.000 line:0
-Select the card, then click Create storyboard.
+00:00:21.439 --> 00:00:25.100 line:0
+Each thumbnail is a scene.
+Click one to see its settings.
 
-00:00:22.764 --> 00:00:26.600 line:0
-These five scenes tell the story. Click any one to edit it.
+00:00:25.789 --> 00:00:30.110 line:0
+Choose Opening. Under Headline, replace
+“Pick your pet” with a question.
 
-00:00:27.181 --> 00:00:29.958
-Let’s give the opening a
-more specific headline.
+00:00:30.585 --> 00:00:31.800
+Who ate the dip?
 
-00:00:30.439 --> 00:00:34.360
-Change “A day in Tokyo” to
-“Tokyo in three stops.”
+00:00:32.600 --> 00:00:34.200
+Check the preview.
 
-00:00:34.886 --> 00:00:38.850
+00:00:34.909 --> 00:00:38.172
 Drag Duration to four seconds
-so the title has time to land.
+for an extra beat.
 
-00:00:39.388 --> 00:00:43.760 line:0
-Pick violet under Accent. Watch all five scenes change together.
+00:00:38.795 --> 00:00:42.115
+Under Audio, click Add music
+and choose a file.
 
-00:00:44.214 --> 00:00:48.200 line:0
-Scroll down to Audio. You can add your own music or voiceover.
+00:00:42.683 --> 00:00:46.750 line:0
+Lower the volume to fifteen percent.
+Voiceover goes here, too.
 
-00:00:49.000 --> 00:00:52.350 line:0
-Bring the music down a little, then press Play.
+00:00:47.310 --> 00:00:51.619
+Press Play. Can you read the whole
+question before the hamster appears?
 
-00:00:53.133 --> 00:00:57.150
-Check the pacing. Can you read the
-headline before the scene changes?
-
-00:00:58.048 --> 00:01:02.600
+00:00:52.399 --> 00:00:56.550
 Click Render film. When it’s ready,
-click Download to save your video.
+choose Download to save it.
 
-00:01:03.161 --> 00:01:04.811
-And there’s the payoff.
+00:00:57.470 --> 00:01:00.400
+Here’s our new opening.
+Watch for the answer.
 
-00:01:04.811 --> 00:01:08.310 line:0
-Daytrip saves us twenty-four minutes across three stops.
-
-00:01:08.777 --> 00:01:10.820 line:0
-Want to use the same engine locally?
-
-00:01:10.820 --> 00:01:13.210 line:0
-Copy the install command on the homepage.
-
-00:01:13.650 --> 00:01:15.824 line:0
-Paste it into your coding agent and ask it
-
-00:01:15.824 --> 00:01:19.300 line:0
-to make a video of your app in Pro Max.
+00:01:13.300 --> 00:01:19.700
+Or copy the npm command into your
+coding agent and ask for a Pro Max video.
