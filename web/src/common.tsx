@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 export const repository = 'https://github.com/tread-labs-public/product-demo'
 export const install = 'npm install -D @tread-labs/product-demo'
 export function filmAsset(name: string, extension: 'mp4' | 'jpg' | 'en.vtt') {
-  return '/films/' + name + '.' + extension + '?v=2'
+  return '/films/' + name + '.' + extension + '?v=3'
 }
 
 export const looks = [
