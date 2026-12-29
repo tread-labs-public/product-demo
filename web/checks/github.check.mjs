@@ -367,3 +367,25 @@ test('imports only defined interface evidence from public source at the pinned c
   assert.doesNotMatch(JSON.stringify(result.body),/privateFunction|<script>/)
   assert.equal(calls.at(-1).url,'https://raw.githubusercontent.com/'+repo+'/'+revision+'/index.html')
 })
+
+test('prefers a product editor over an annotated guide, a banner and a mobile screen', async t => {
+  const { send, responses, calls } = await studio(t)
+  const tree = [
+    blob('docs/welcome-screen-overview.png'), blob('public/screenshots/sharing.png'),
+    blob('.github/assets/banner-dark.png'), blob('.github/assets/banner/editor-dark.png'),
+  ]
+  responses.push(metadata, revision, { tree }, Buffer.from(png, 'base64'))
+  assert.equal((await send(source)).status, 200)
+  assert.ok(calls.at(-1).url.endsWith('/.github/assets/banner/editor-dark.png'))
+})
+
+test('guest examples survive a burst of imports and a quota error offers sign-in', async t => {
+  const { send, responses, calls } = await studio(t, 'device')
+  const demo = '/api/source?repo=vitejs/vite'
+  responses.push({ ...metadata, full_name: 'vitejs/vite' }, revision, { tree: [] }, new Response('', { status: 429 }))
+  assert.equal((await send(demo)).status, 200)
+  time += 600_000
+  assert.equal((await send(demo)).status, 200)
+  assert.equal(calls.length, 3)
+  assert.match((await send(source)).body.error, /Sign in with GitHub/)
+})

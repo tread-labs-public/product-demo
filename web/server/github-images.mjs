@@ -1,9 +1,21 @@
-import { dirname, join } from 'node:path/posix'
+import { basename, dirname, join } from 'node:path/posix'
 
 const maxBytes = 2 * 1024 * 1024
 const imageExtension = /\.(?:png|jpe?g|webp)$/i
 const screenshot = /(?:^|[-_ /.])(?:screen[-_ ]?shots?|preview|dashboard|demo|screen|editor|interface|showcase|hero|ui)(?=$|[-_ /.0-9])/i
 const decoration = /(?:badge|favicon|icon|logo|avatar|sponsor|banner|shield|donate|button)/i
+
+function imageRank(path, linked) {
+  const name = basename(path)
+  if (decoration.test(name) || /(?:^|\/)(?:icons?|logos?|sponsors?|badges?)(?:\/|$)/i.test(path)) return 0
+  if (!linked && !screenshot.test(path)) return 0
+  let score = linked ? 5 : 0
+  if (screenshot.test(path)) score += 2
+  if (/(?:^|[-_ .])(?:editor|dashboard|interface|screen[-_ ]?shot|preview)(?:$|[-_ .0-9])/i.test(name)) score += 4
+  if (/(?:^|\/)screenshots?\//i.test(path)) score += 2
+  if (/(?:^|[-_ .])(?:annotated|overview|diagram|guide|schema|tests?|fixture)(?:$|[-_ .0-9])/i.test(name)) score -= 2
+  return Math.max(score, 1)
+}
 
 function allowedSize(width, height) {
   return width >= 240 && height >= 120 && width <= 8192 && height <= 8192 && width * height <= 16_000_000
@@ -94,8 +106,8 @@ export async function getScreenshot(client, repo, revision, files, readme, readm
   const linked = readmeImages(readme, readmePath, repo)
   const candidates = []
   for (const { path, size } of files) {
-    if (size > maxBytes || !imageExtension.test(path) || decoration.test(path)) continue
-    const rank = (screenshot.test(path) ? 2 : 0) + (linked.has(path) ? 1 : 0)
+    if (size > maxBytes || !imageExtension.test(path)) continue
+    const rank = imageRank(path, linked.has(path))
     if (rank) candidates.push({ path, rank })
   }
   candidates.sort((a, b) => b.rank - a.rank)

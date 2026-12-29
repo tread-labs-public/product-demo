@@ -226,7 +226,8 @@ async function source(url, ip, session) {
   limit('import-ip:' + ip, 5)
   limit('anonymous', 18, 3_600_000)
   const promise = importSource(githubClient(), repo)
-  imports.set(repo, { promise, expires: Date.now() + 120_000 })
+  const example = repo === 'vitejs/vite' || 'https://github.com/' + repo === 'https://github.com/tread-labs-public/product-demo'
+  imports.set(repo, { promise, expires: Date.now() + (example ? 3_600_000 : 120_000) })
   try {
     return await promise
   } catch (error) {
@@ -273,7 +274,10 @@ export async function handleGithub(req, res, url) {
     const failure = error instanceof GithubError ? error : badResponse()
     if (failure.status === 401 && session) sessionCookie.clear()
     if (failure.retryAfter) res.setHeader('Retry-After', failure.retryAfter)
-    json(res, { error: failure.message }, failure.status)
+    const guestLimit = failure.status === 429 && url.pathname === '/api/source' && !session && process.env.GITHUB_CLIENT_ID
+    json(res, { error: guestLimit
+      ? 'Guest imports are busy. Sign in with GitHub to use your own quota, or try again later.'
+      : failure.message }, failure.status)
   }
   return true
 }
