@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowRight, ArrowUpRight, Play } from 'lucide-react'
-import { Github, Header, Install, Modal, filmAsset, looks, repository } from './common'
+import { Github, Header, Install, Modal, filmAsset, examples, repository } from './common'
 import './landing.css'
 
 type Selection = { key: string; title: string }
@@ -27,7 +27,7 @@ export default function Landing() {
             <Install />
             <div className="actions">
               <a className="pd-btn primary" href="/studio">
-                <Github /> Open studio
+                Make a video <ArrowRight size={17} />
               </a>
               <button className="pd-btn" onClick={() => select(tutorial)}>
                 <Play size={15} fill="currentColor" /> Watch tutorial
@@ -45,10 +45,10 @@ export default function Landing() {
         <section className="examples" id="examples" aria-label="Film examples">
           <div className="section-heading">
             <h2>Made with Product Demo</h2>
-            <span>4 styles</span>
+            <a className="show-all" href="/examples">View all films <ArrowRight size={16} /></a>
           </div>
           <div className="reel">
-            {looks.map((look) => (
+            {examples.map((look) => (
               <button key={look.key} onClick={() => select(look)}>
                 <div className="poster">
                   <img src={filmAsset(look.key, 'jpg')} loading="lazy" width="1280" height="720" alt="" />
@@ -92,9 +92,9 @@ export default function Landing() {
             )}
             <a
               className="pd-btn primary"
-              href={'/studio' + (looks.some((l) => l.key === film.key) ? '?style=' + film.key : '')}
+              href={'/studio' + (examples.some((l) => l.key === film.key) ? '?style=' + film.key : '')}
             >
-              {looks.some((l) => l.key === film.key) ? 'Use this style' : 'Open studio'}{' '}
+              {examples.some((l) => l.key === film.key) ? 'Use this style' : 'Make a video'}{' '}
               <ArrowRight size={15} />
             </a>
           </div>

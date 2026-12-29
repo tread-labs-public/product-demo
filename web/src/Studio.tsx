@@ -16,8 +16,10 @@ import { Github, Header, Modal, looks, message, repository, request } from './co
 import FilmStyle from './FilmStyle'
 import Editor from './editor/Editor'
 import Player from './bench/Player'
+import StyleBrief from './StyleBrief'
 import { direct, review } from './director'
-import { repositoryName } from './repository'
+import { daytrip } from './daytrip'
+import { repositoryName, sourceForFilm } from './repository'
 import {
   clearOwner,
   Conflict,
@@ -41,7 +43,14 @@ const initialStyle = looks.find((l) => l.key === selected)?.key ?? 'launch'
 
 function NewFilm({ session, create }: { session?: Session; create: (film: Film) => void }) {
   const [name, setName] = useState('')
+  const [sample, setSample] = useState(false)
+  function chooseRepository(repo: string, isSample = false) {
+    setName(repo)
+    setSample(isSample)
+    setError('')
+  }
   const [brief, setBrief] = useState('')
+  const [styleBrief, setStyleBrief] = useState('')
   const [repos, setRepos] = useState<string[]>([])
   const [repoError, setRepoError] = useState('')
   const [style, setStyle] = useState<Style>(initialStyle)
@@ -62,25 +71,29 @@ function NewFilm({ session, create }: { session?: Session; create: (film: Film) 
   useEffect(() => () => active.current?.abort(), [])
   async function submit(e: FormEvent) {
     e.preventDefault()
+    if (busy) return
+    if (style === 'scratch' && !styleBrief.trim()) {
+      setError('Describe your style first.')
+      return
+    }
+    if (sample) {
+      create(daytrip(style, brief, styleBrief))
+      return
+    }
     const repo = repositoryName(name)
     if (!repo) {
       setError('Enter a public repository as owner/name or paste its GitHub link.')
       return
     }
-    if (busy) return
     const controller = new AbortController()
     active.current = controller
     setError('')
     setBusy(true)
     try {
-      const source = await request<Source>('source?repo=' + encodeURIComponent(repo), {
+      const source = sourceForFilm(await request<Source>('source?repo=' + encodeURIComponent(repo), {
         signal: controller.signal,
-      })
-      const evidence = [source.ui?.description, source.ui?.title, ...(source.ui?.actions ?? [])].filter(
-        Boolean,
-      )
-      const notes = evidence.length ? '\n\n## Interface\n- ' + evidence.join('\n- ') : ''
-      const plan = direct({ ...source, readme: source.readme + notes }, brief, style)
+      }))
+      const plan = direct(source, brief, style, styleBrief)
       create({ source, plan })
     } catch (e) {
       if (!controller.signal.aborted) setError(message(e))
@@ -93,7 +106,7 @@ function NewFilm({ session, create }: { session?: Session; create: (film: Film) 
       <div className="setup-head">
         <div>
           <h1>New film</h1>
-          <p>Start with a public GitHub repository.</p>
+          <p>Use a public GitHub repository or try the Daytrip sample.</p>
         </div>
         {session?.configured && !user && (
           <a className="pd-btn" href="/api/github/login">
@@ -112,10 +125,7 @@ function NewFilm({ session, create }: { session?: Session; create: (film: Film) 
                 <select
                   aria-label="My repositories"
                   value=""
-                  onChange={(e) => {
-                    setName(e.target.value)
-                    setError('')
-                  }}
+                  onChange={(e) => chooseRepository(e.target.value)}
                   disabled={busy}
                 >
                   <option disabled value="">
@@ -136,34 +146,21 @@ function NewFilm({ session, create }: { session?: Session; create: (film: Film) 
               autoComplete="off"
               maxLength={180}
               placeholder="owner/repository or GitHub URL"
-              onChange={(e) => {
-                setName(e.target.value)
-                setError('')
-              }}
+              onChange={(e) => chooseRepository(e.target.value)}
               disabled={busy}
             />
           </div>
           <p className="helper">
             Try{' '}
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setName(repository.split('github.com/')[1])
-                setError('')
-              }}
-            >
+            <button type="button" disabled={busy} onClick={() => chooseRepository('Example/Daytrip', true)}>
+              Daytrip
+            </button>{' '}
+            (sample),{' '}
+            <button type="button" disabled={busy} onClick={() => chooseRepository(repository.split('github.com/')[1])}>
               Product Demo
             </button>{' '}
             or{' '}
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setName('vitejs/vite')
-                setError('')
-              }}
-            >
+            <button type="button" disabled={busy} onClick={() => chooseRepository('vitejs/vite')}>
               Vite
             </button>
           </p>
@@ -180,12 +177,19 @@ function NewFilm({ session, create }: { session?: Session; create: (film: Film) 
             onChange={(e) => setBrief(e.target.value)}
             rows={2}
             maxLength={500}
-            placeholder="Highlight quick setup in 15 seconds"
+            placeholder="Show route planning in 15 seconds"
             disabled={busy}
+            aria-describedby="brief-hint"
           />
+          <p className="helper" id="brief-hint">
+            {sample ? 'Daytrip has a fixed story. Try a duration or a hex color.' : 'Name a documented feature. Choose 12–26 seconds and a hex color.'}
+          </p>
         </div>
       </div>
-      <FilmStyle value={style} onChange={setStyle} disabled={busy} />
+      <FilmStyle value={style} onChange={value => { setStyle(value); setError('') }} disabled={busy} />
+      {style === 'scratch' && (
+        <StyleBrief value={styleBrief} onChange={value => { setStyleBrief(value); setError('') }} disabled={busy} />
+      )}
       {error && (
         <div className="notice" role="alert">
           {error}
@@ -217,7 +221,7 @@ function NewFilm({ session, create }: { session?: Session; create: (film: Film) 
   )
 }
 
-function Review({ project, edit, close }: { project: Project; edit: () => void; close: () => void }) {
+function Review({ project, edit, close }: { project: Project; edit: (frame: number) => void; close: () => void }) {
   const [url, setUrl] = useState('')
   useEffect(() => {
     if (!project.video) return
@@ -229,7 +233,8 @@ function Review({ project, edit, close }: { project: Project; edit: () => void; 
   return (
     <div className="review">
       <Player
-        title={project.film.plan.title}
+        title={project.cut?.title || 'Last cut'}
+        draftTitle={project.updated !== project.rendered ? project.film.plan.title || 'Untitled' : undefined}
         projectId={project.id + ':' + project.rendered}
         src={url}
         onEdit={edit}
@@ -277,6 +282,7 @@ function Home({
                 {row.film.plan.title || 'Untitled'}
                 <small>
                   {row.film.source.fullName} · {looks.find((l) => l.key === row.film.plan.style)?.name}
+                  {row.cut && row.cut.title !== row.film.plan.title && ` · Last cut “${row.cut.title}”`}
                 </small>
               </span>
             </button>
@@ -354,6 +360,7 @@ function Workspace({
   const [forget, setForget] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [project, setProject] = useState<Project>()
+  const [reviewFrame, setReviewFrame] = useState<number>()
   const [rows, setRows] = useState<Row[]>([])
   const [conflict, setConflict] = useState(false)
   const [notice, setNotice] = useState(
@@ -438,6 +445,7 @@ function Workspace({
       film: next.film,
       updated: next.updated,
       rendered: next.rendered,
+      cut: next.cut,
       revision,
     }
     setRows((old) => [row, ...old.filter((p) => p.id !== row.id)])
@@ -483,6 +491,7 @@ function Workspace({
   }
   function home() {
     setMode('home')
+    setReviewFrame(undefined)
     setProject(undefined)
   }
   async function render() {
@@ -496,7 +505,8 @@ function Workspace({
       const video = await exportFilm(project.film, setProgress, job.signal)
       job.signal.throwIfAborted()
       const now = Date.now()
-      remember({ ...project, updated: now, rendered: now, video }, true)
+      const { title, scenes } = project.film.plan
+      remember({ ...project, updated: now, rendered: now, cut: { title, scenes }, video }, true)
       setMode('watch')
     } catch (e) {
       if (!job.signal.aborted) setNotice(message(e))
@@ -606,8 +616,10 @@ function Workspace({
             Loading films…
           </p>
         )}
-        {ready && mode === 'home' && (
-          <Home rows={rows} session={session} open={open} create={create} erase={erase} />
+        {ready && (
+          <div hidden={mode !== 'home'}>
+            <Home rows={rows} session={session} open={open} create={create} erase={erase} />
+          </div>
         )}
         {conflict && (
           <Modal label="This draft changed in another tab" close={() => setConflict(true)} required>
@@ -637,7 +649,8 @@ function Workspace({
           <div hidden={mode === 'render'}>
             <Editor
               key={project.id}
-              film={project.film}
+              project={project}
+              reviewFrame={reviewFrame}
               onChange={(film) => remember({ ...project, film, updated: Date.now() })}
               onRender={render}
               onBack={home}
@@ -660,7 +673,10 @@ function Workspace({
           </section>
         )}
         {project && mode === 'watch' && (
-          <Review project={project} edit={() => setMode('editor')} close={home} />
+          <Review project={project} edit={(frame) => {
+            setReviewFrame(frame)
+            setMode('editor')
+          }} close={home} />
         )}
       </main>
     </>

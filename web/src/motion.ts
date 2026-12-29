@@ -1,3 +1,4 @@
+import { drawDaytrip } from './daytrip-film'
 import type { Film, Style } from './model'
 import type { Context } from './motion-paint'
 import { blend, copy, halo, linear, ramp, seat, stroke, visibleAccent } from './motion-paint'
@@ -9,6 +10,7 @@ import { chart } from './motion-chart'
 import { formatCode } from './motion-format'
 import { issues } from './motion-terminal'
 import { api, build } from './motion-web'
+import { drawScratch } from './motion-scratch'
 
 const drawings = {
   chart, issues, api, build, format: formatCode,
@@ -74,6 +76,11 @@ function air(c: Context, accent: string, style: Style, time: number, open: numbe
 }
 
 export function drawFrame(c: Context, film: Film, timeInSeconds: number, image?: HTMLImageElement) {
+  if (film.source.fullName === 'Example/Daytrip' && !film.image && !film.source.screenshot && !image &&
+    film.plan.style !== 'scratch') {
+    return drawDaytrip(c, film, Math.max(0, timeInSeconds))
+  }
+  if (film.plan.style === 'scratch') return drawScratch(c, film, Math.max(0, timeInSeconds), image)
   const { style, scenes } = film.plan
   const accent = visibleAccent(film.plan.accent)
   const time = Math.max(0, timeInSeconds)

@@ -409,3 +409,12 @@
     margin: 0;
   }
 }
+.show-all {
+  display: inline-flex; align-items: center; gap: 6px; color: #ffc094;
+  margin-left: auto; font-size: 14px; font-weight: 510; white-space: nowrap;
+}
+.show-all:hover { color: #fff; }
+@media (max-width: 600px) {
+  .section-heading { flex-wrap: wrap; }
+  .show-all { margin-left: 0; font-size: 13px; }
+}

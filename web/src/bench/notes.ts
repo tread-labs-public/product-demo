@@ -1,25 +1,7 @@
 import { db, updates, type Row } from '../library'
+import { legacyNotes, type Note } from './cut'
 
-export type Note = { id: string | number; frame: number; text: string }
 export type Edit = (notes: Note[]) => Note[]
-
-function legacyNotes(key: string): Note[] {
-  try {
-    const data: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
-    if (!Array.isArray(data)) return []
-    return data.filter(
-      (note) =>
-        note &&
-        Number.isSafeInteger(note.id) &&
-        Number.isSafeInteger(note.frame) &&
-        note.frame >= 0 &&
-        typeof note.text === 'string' &&
-        note.text.trim(),
-    )
-  } catch {
-    return []
-  }
-}
 
 // Check the cut and apply one edit to the latest list in the same transaction.
 // An open player must never put notes back after another tab deletes the film.

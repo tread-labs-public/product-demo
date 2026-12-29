@@ -1,3 +1,4 @@
+import { checkFilms } from './showcase.mjs'
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -74,6 +75,7 @@ try {
   await page.waitForFunction(() => document.querySelector('video')?.duration > 0)
   await page.keyboard.press('Escape')
   await page.locator('.pitch a').click()
+  const previewSizes = new Set()
   for (const name of ['Launch', 'Pro Max', 'Signal', 'Pixel Ember']) {
     const eye = button('Preview ' + name)
     await eye.hover()
@@ -84,11 +86,13 @@ try {
       v.onerror = () => reject(Error('Could not play ' + v.src))
     }))
     assert.ok(await video.evaluate(v => v.muted && v.duration > 10 && v.textTracks.length === 1))
+    previewSizes.add(await video.evaluate(v => [v.offsetWidth, v.offsetHeight].join('x')))
     await eye.click()
     await page.mouse.move(0, 0)
     await page.keyboard.press('Escape')
     await video.waitFor({ state: 'detached' })
   }
+  assert.equal(previewSizes.size, 1)
   await field('Repository').fill('example/notebook')
   await button('Create storyboard').click()
   await field('Headline').fill('From a blank page')
@@ -135,6 +139,7 @@ try {
   await page.locator('.empty').waitFor()
   assert.deepEqual(errors, [])
   console.log('Browser checks passed.', info)
+  await checkFilms(browser, origin)
 } finally {
   await browser?.close()
   server.kill()

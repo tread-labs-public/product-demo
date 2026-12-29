@@ -2,3 +2,5 @@ dist/
 .vite/
 *.local
 *.tsbuildinfo
+
+public/showcase/

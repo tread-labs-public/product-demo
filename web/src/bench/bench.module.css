@@ -150,7 +150,7 @@
 
 .video:fullscreen { border-radius: 0; object-fit: contain; }
 .error { position: absolute; color: var(--wn-bone); font-size: 14px; }
-.warning { color: var(--wn-amber, #dfb575); font-size: 13px; }
+.warning { color: var(--wn-amber, #dfb575); font-size: 13px; overflow-wrap: anywhere; }
 
 .keys .button {
   min-width: 36px;
@@ -571,6 +571,18 @@
 .note span:first-child { flex: none; color: var(--wn-fog); }
 .note:hover span:first-child, .notes [data-active] .note span:first-child { color: var(--wn-spark); }
 .notes .quietButton:hover { color: var(--wn-red, #ff8c86); }
+.earlier { display: block; color: var(--wn-fog); font-size: 12px; }
+.feedback {
+  display: grid;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--wn-rule);
+  font-size: 13px;
+}
+.feedback summary { cursor: pointer; font-weight: 560; }
+.feedback .notes { margin-top: 8px; max-height: 150px; }
+.feedback .note { flex-direction: column; gap: 2px; padding: 5px; }
+.feedback .note span:first-child { font-size: 12px; }
 
 @container (max-width: 890px) {
   .hint { display: none; }

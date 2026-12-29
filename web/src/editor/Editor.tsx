@@ -4,7 +4,10 @@ import {
   Pencil, Redo2, Terminal, Undo2, X,
 } from 'lucide-react'
 import type { Film, Plan, Scene, Style } from '../model'
-import { directorPrompt, review } from '../director'
+import type { Row } from '../library'
+import { EditorComments } from '../bench/Comments'
+import StyleBrief from '../StyleBrief'
+import { directorPrompt, review, scratchAccent } from '../director'
 import Storyboard, { sceneLabels, useTransport } from './Storyboard'
 import { readScreenshot } from './screenshot'
 import FilmStyle from '../FilmStyle'
@@ -12,7 +15,8 @@ import AudioTracks from './AudioTracks'
 import s from './editor.module.css'
 
 type Props = {
-  film: Film
+  project: Row
+  reviewFrame?: number
   onChange: (film: Film) => void
   active?: boolean
   onRender: () => void
@@ -76,7 +80,8 @@ function Prompt({ film, close }: { film: Film; close: () => void }) {
   </dialog>
 }
 
-export default function Editor({ film, onChange, onRender, onBack, active = true }: Props) {
+export default function Editor({ project, reviewFrame, onChange, onRender, onBack, active = true }: Props) {
+  const { film } = project
   const { plan, source } = film
   const suggestions = [source.ui?.title, ...(source.ui?.actions ?? [])]
     .filter((label): label is string => !!label && label.length <= 42)
@@ -129,7 +134,9 @@ export default function Editor({ film, onChange, onRender, onBack, active = true
     update({ scenes }, scene.kind + Object.keys(patch)[0])
   }
   function chooseStyle(style: Style) {
-    if (style !== plan.style) update({ style })
+    if (style !== plan.style) {
+      update(style === 'scratch' ? { style, accent: scratchAccent(plan.styleBrief ?? '') } : { style })
+    }
   }
 
   // Image decoding is asynchronous. Apply its result to the latest text and timing.
@@ -216,9 +223,16 @@ export default function Editor({ film, onChange, onRender, onBack, active = true
         {failed && <p>Remove or replace the unreadable screenshot.</p>}
       </div>
     </div>}
+    {!url && source.fullName !== 'Example/Daytrip' && <div className={s.sourceHint}>
+      <span>No screenshot found. The preview uses repository details.</span>
+      <button type="button" disabled={loading} onClick={() => input.current?.click()}>
+        <ImagePlus size={15} /> Choose screenshot
+      </button>
+    </div>}
     <div className={s.layout}>
       <Storyboard transport={transport} film={film} image={image} />
       <aside className={s.inspector} aria-label="Edit film">
+        {project.rendered && <EditorComments project={project} reviewFrame={reviewFrame} current={current} seek={transport.seek} />}
         <section className={s.group}>
           <div className={s.row}>
             <h2>{sceneLabels[scene.kind]}</h2>
@@ -258,6 +272,10 @@ export default function Editor({ film, onChange, onRender, onBack, active = true
           <div className={s.styles}>
             <FilmStyle value={plan.style} onChange={chooseStyle} disabled={false} />
           </div>
+          {plan.style === 'scratch' && (
+            <StyleBrief value={plan.styleBrief ?? ''} onChange={styleBrief =>
+              update({ styleBrief, accent: scratchAccent(styleBrief) }, 'styleBrief')} />
+          )}
           <div className={s.row}>
             <span className={s.label}>Accent</span>
             <div className={s.swatches}>

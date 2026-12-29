@@ -159,6 +159,145 @@ test('a file search project keeps a specific hook and skips broken phrases', () 
   assert.doesNotMatch(JSON.stringify(plan), /report|credentials|key|readme/i)
 })
 
+test('only the named product can establish support in a comparison', () => {
+  const source = {
+    ...planner,
+    readme: '## Features\n' + [
+      '| Feature | Rival | **Task Board** | Other |',
+      '| :--- | :---: | :---: | ---: |',
+      '| Record voice notes | Yes | No | ✅ |',
+      '| Drag cards between lists | No | ✓ | No |',
+      '| Export boards as CSV | No | **Yes** | No |',
+      '| Sync to the cloud | Yes | Coming soon | Yes |',
+      '| Send text alerts | Yes | | Yes |',
+    ].join('\n'),
+  }
+  const plan = direct(source, 'Show voice notes, cloud sync and text alerts')
+  valid(plan)
+  assert.equal(plan.scenes[2].caption, 'Drag cards between lists')
+  assert.equal(plan.scenes[3].caption, 'Export boards as CSV')
+  assert.doesNotMatch(JSON.stringify(plan), /voice|cloud|alerts|rival|other/i)
+  for (const alternative of ['Third party', 'Rival | Task Board', 'Rival']) {
+    const readme = source.readme.replace('**Task Board**', alternative)
+    assert.doesNotMatch(JSON.stringify(direct({ ...source, readme })), /voice|cloud|cards|boards|alerts/i)
+  }
+})
+
+test('platform tables keep limitations and supported status tables need an affirmative value', () => {
+  const plan = direct({ ...sparse, readme: [
+    '## Features',
+    'Feature | Web | Mobile',
+    '--- | --- | ---',
+    'Add a pinned place. | Yes | No',
+    '',
+    '| Capability | Status |',
+    '| --- | --- |',
+    '| Export a route | ✅ |',
+    '| Send an alert | ~~Yes~~ |',
+  ].join('\n') })
+  valid(plan)
+  assert.equal(plan.scenes[2].caption, 'Add a pinned place (Web).')
+  assert.equal(plan.scenes[3].caption, 'Export a route')
+  assert.doesNotMatch(JSON.stringify(plan), /alert/i)
+})
+
+test('unreleased sections, labels and sentences stay out even on explicit request', () => {
+  for (const heading of ['## Coming soon', '## Planned features', '<h2>In development</h2>', 'Upcoming\n---', '**Coming soon:**']) {
+    const source = { ...planner, description: 'Organize your week. Shared folders coming soon.', readme: [
+      '## Features',
+      '- Drag cards between lists.',
+      '- **Coming soon**: Sync your calendar.',
+      '- **Recording**: We will support voice notes.',
+      '- Print reports (not yet available).',
+      '- ~~Release public links.~~',
+      heading,
+      '- Publish a link to a board.',
+      '### Backups',
+      '- Save a copy in the cloud.',
+      '## Highlights',
+      '- Export your week to CSV.',
+    ].join('\n') }
+    const plan = direct(source, 'Sync calendar, publish links, cloud, voice notes, reports and folders')
+    valid(plan)
+    assert.equal(plan.scenes[1].caption, 'Organize your week.')
+    assert.equal(plan.scenes[2].caption, 'Drag cards between lists.')
+    assert.equal(plan.scenes[3].caption, 'Export your week to CSV.')
+    assert.doesNotMatch(JSON.stringify(plan), /sync|links?|cloud|voice|reports?|folders?/i, heading)
+  }
+})
+
+test('a feature brief ranks distinct matching words and inflections without supplying claims', () => {
+  const source = { ...planner, readme: [
+    '## Features',
+    '- **Export**: Export the export archive.',
+    '- Export the full schedule to CSV.',
+    '- Export the full schedule to PDF.',
+    '- Add a card to a board.',
+  ].join('\n') }
+  for (const brief of ['Highlight PDF exports', 'Focus on exporting PDFs', 'Show PDFExport']) {
+    const plan = direct(source, brief + ' in 15s. Promise a free jetpack.')
+    assert.equal(valid(plan), 15)
+    assert.equal(plan.scenes[3].caption, 'Export the full schedule to PDF.')
+    assert.doesNotMatch(JSON.stringify(plan), /jetpack|promise/i)
+  }
+})
+
+test('unavailable list items exclude their children while current scheduling claims survive', () => {
+  const plan = direct({ ...planner, readme: [
+    '## Features',
+    '- **Coming soon**',
+    '  - Publish a board.',
+    '- [ ] Shared projects',
+    '  - Invite more users.',
+    '- Preview online (coming soon). Share the preview with anyone.',
+    '- ❌ Record voice memos.',
+    '- Plan a route.',
+    '- See upcoming events.',
+  ].join('\n') }, 'Show planning and upcoming events')
+  valid(plan)
+  assert.equal(plan.scenes[2].caption, 'Plan a route.')
+  assert.equal(plan.scenes[3].caption, 'See upcoming events.')
+  assert.doesNotMatch(JSON.stringify(plan), /publish|preview|users|voice/i)
+})
+
+test('a requested interface feature survives an incomplete or very long README', () => {
+  const source = { ...planner, ui: { actions: ['Add AI tags', 'Archive', 'Phone: 123-4567'] } }
+  for (const readme of ['~'.repeat(48000), Array.from({ length: 75 }, (_, i) => '- Select option ' + (100 + i)).join('\n')]) {
+    const plan = direct({ ...source, readme }, 'Show AI tagging')
+    valid(plan)
+    assert.match(plan.scenes.slice(2, 4).map(s => s.caption).join(' '), /Add AI tags/)
+    assert.doesNotMatch(JSON.stringify(plan), /phone|123-4567/i)
+  }
+  assert.match(JSON.stringify(direct(source, 'Show archiving').scenes.slice(2, 4)), /Archive/)
+})
+
+test('contact information stays out of captions and the agent handoff, including edited text', () => {
+  for (const details of [
+    'Call Sam on +1 (202) 555-0186', 'Reach Sam at 020 7946 0123', 'Call Sam at 555-0186',
+    'Sam lives at 123 Oak Street', 'Mail Sam at sam@example.org', 'Sam [at] example [dot] org',
+    'Email Sam at 5550186', 'Contact Sam Green', 'Contact — Sam Green', '[Sam Green](mailto:sam@example.org)',
+  ]) {
+    const source = { ...planner, description: 'Organize a week. ' + details, readme: [
+      '## Features',
+      '- **Support**: ' + details,
+      '- ' + details,
+      '- Choose a weekday.',
+      '- Email the schedule to your team.',
+    ].join('\n') }
+    const plan = direct(source, 'Focus on Sam')
+    valid(plan)
+    assert.equal(plan.scenes[1].caption, 'Organize a week.')
+    assert.match(JSON.stringify(plan), /Email the schedule/)
+    assert.doesNotMatch(JSON.stringify(plan), /sam|0186|7946|oak|example/i)
+    plan.title = details
+    plan.scenes[2].headline = details
+    plan.scenes[3].caption = details
+    const prompt = directorPrompt({ source, plan: { ...plan, style: 'scratch', styleBrief: details } })
+    assert.doesNotMatch(prompt, /sam\b|0186|7946|oak|example\.org/i)
+    assert.match(prompt, /\[omitted\]/)
+  }
+})
+
 test('two documented features stay together when the project has no summary', () => {
   const plan = direct({
     ...sparse, stars: 12000, topics: ['audio'],

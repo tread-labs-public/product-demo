@@ -6,11 +6,11 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "dev": "node server/index.mjs --dev",
-    "build": "tsc --noEmit && vite build && node server/licenses.mjs",
+    "dev": "node server/prepare-films.mjs && node server/index.mjs --dev",
+    "build": "tsc --noEmit && node server/prepare-films.mjs && vite build && node server/licenses.mjs",
     "start": "node server/index.mjs",
     "test": "node --test --experimental-strip-types checks/*.check.*",
-    "check:browser": "node checks/browser.mjs && node checks/tabs.mjs"
+    "check:browser": "node checks/browser.mjs && node checks/tabs.mjs && node checks/github-device.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.96.0",

@@ -2,3 +2,6 @@ dist/
 checks/
 *.local
 *.log
+public/showcase/
+public/films/trailer.mp4
+public/films/tutorial.mp4

@@ -1,6 +1,6 @@
 import type { Film, Source } from './model'
 import type { Context } from './motion-paint'
-import { blend, box, disc, font, halo, label, linear, mist, paper, ramp, rule, seat, shade, shorten, stroke } from './motion-paint'
+import { blend, box, disc, font, halo, label, linear, mist, paper, ramp, rule, seat, shade, shorten, stroke } from './motion-paint.ts'
 
 function branch(c: Context, x: number, y: number, size: number, ink: string) {
   c.save()
@@ -30,7 +30,7 @@ function topics(source: Source) {
   })
 }
 
-function paths(film: Film) {
+export function paths(film: Film) {
   const details = film.plan.scenes[2].caption
   const files = film.source.files.filter(path => /^[\p{L}\d _./-]+$/u.test(path)
     && !/(?:^|\/)\.|secret|credential|password|token|[\w-]{32,}|\.lock$/i.test(path))

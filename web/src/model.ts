@@ -11,7 +11,7 @@ export type Source = {
   ui?: { title?: string; description?: string; actions: string[] }
 }
 
-export type Style = 'launch' | 'pro-max' | 'signal' | 'pixel-ember'
+export type Style = 'launch' | 'pro-max' | 'signal' | 'pixel-ember' | 'scratch'
 export type Scene = {
   kind: 'hook' | 'product' | 'detail' | 'result' | 'end'
   headline: string
@@ -21,6 +21,7 @@ export type Scene = {
 export type Plan = {
   title: string
   style: Style
+  styleBrief?: string
   accent: string
   scenes: Scene[]
 }

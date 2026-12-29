@@ -4,14 +4,19 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 export const repository = 'https://github.com/tread-labs-public/product-demo'
 export const install = 'npm install -D @tread-labs/product-demo'
 export function filmAsset(name: string, extension: 'mp4' | 'jpg' | 'en.vtt') {
-  return '/films/' + name + '.' + extension + '?v=3'
+  return '/films/' + name + '.' + extension + '?v=5'
 }
 
-export const looks = [
+export const examples = [
   { key: 'launch', name: 'Launch', length: '0:22', title: 'Rove · The river loop' },
   { key: 'pro-max', name: 'Pro Max', length: '0:23', title: 'Rondo · Four seats together' },
   { key: 'signal', name: 'Signal', length: '0:30', title: 'Crowdwave · Where do we play next?' },
   { key: 'pixel-ember', name: 'Pixel Ember', length: '0:12', title: 'Hopkit · Make Mochi jump' },
+] as const
+
+export const looks = [
+  ...examples,
+  { key: 'scratch', name: 'Start from scratch', length: '', title: 'Start from scratch' },
 ] as const
 
 export function Github({ size = 18 }: { size?: number }) {
@@ -32,7 +37,7 @@ export function Header({ children }: { children?: ReactNode }) {
         </a>
         {children ?? (
           <>
-            <a className="navtext" href="#examples">
+            <a className="navtext" href="/examples">
               Examples
             </a>
             <a className="navtext" href={repository + '#quick-start'} target="_blank" rel="noreferrer">
@@ -49,7 +54,7 @@ export function Header({ children }: { children?: ReactNode }) {
               <span>GitHub</span>
             </a>
             <a className="pd-btn" href="/studio">
-              Open studio <ArrowRight size={16} />
+              Make a video <ArrowRight size={16} />
             </a>
           </>
         )}

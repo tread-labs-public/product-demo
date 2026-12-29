@@ -289,12 +289,11 @@
 .timing span { min-width: 32px; text-align: right; }
 .styles fieldset { min-width: 0; padding: 0; border: 0; margin: 0; }
 .styles legend { padding: 0; margin-bottom: 10px; font-size: 15px; font-weight: 590; letter-spacing: -.02em; }
-.styles :global(.looks) { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
-.styles :global(.style-art) { height: 56px; }
-.styles :global(.style-name) { font-size: 12px; padding: 7px 9px; gap: 2px; }
+.styles :global(.style-name) { font-size: 12px; padding: 7px 8px; gap: 2px; }
+.styles :global([data-style="scratch"] .style-name) { grid-column: 2; grid-row: 1 / 3; align-self: center; }
 .styles :global(.style-name) input { width: 12px; height: 12px; }
 .styles :global(.style-description), .styles :global(.style-length) { display: none; }
-.styles button:global(.style-eye) { width: 29px; height: 29px; background-color: #07080999; }
+.styles button:global(.style-eye) { width: 28px; height: 28px; top: 4px; right: 4px; background-color: #070809aa; }
 .styles button:global(.style-eye):hover { background-color: #393939; }
 .swatches { gap: 2px; }
 .swatches button, .custom {
@@ -417,3 +416,17 @@
 .suggestions summary { cursor: pointer; }
 .suggestions button { margin: 7px 4px 0 0; padding: 5px 8px; background: #ffffff09; border: 1px solid #ffffff15; border-radius: 6px; color: var(--wn-bone); overflow-wrap: anywhere; }
 .suggestions button:hover { color: #ffae7e; }
+
+.sourceHint, .sourceHint button {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.sourceHint {
+  justify-content: space-between;
+  color: var(--wn-fog);
+  font-size: 13px;
+  padding: 10px 0;
+}
+.sourceHint button { color: var(--wn-spark); font-weight: 540 }

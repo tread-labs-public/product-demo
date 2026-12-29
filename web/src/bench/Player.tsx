@@ -10,8 +10,9 @@ export type PlayerProps = {
   src: string
   poster?: string
   title: string
+  draftTitle?: string
   projectId: string
-  onEdit?: () => void
+  onEdit?: (frame: number) => void
   onClose?: () => void
 }
 
@@ -25,7 +26,7 @@ export default function Player(props: PlayerProps) {
   return <Bench key={JSON.stringify([props.projectId, props.src])} {...props} />
 }
 
-function Bench({ src, poster, title, projectId, onEdit, onClose }: PlayerProps) {
+function Bench({ src, poster, title, draftTitle, projectId, onEdit, onClose }: PlayerProps) {
   const source = /^(blob:|data:video\/)/.test(src) ? src : ''
   const panel = useRef<HTMLElement>(null)
   useEffect(() => { panel.current?.focus({preventScroll:true}) }, [])
@@ -160,7 +161,7 @@ function Bench({ src, poster, title, projectId, onEdit, onClose }: PlayerProps) 
       <header className={s.header}>
         <h2 title={title}>{title}</h2>
         {onEdit && (
-          <button type="button" onClick={onEdit} className={s.button} aria-label="Edit video" title="Edit video">
+          <button type="button" onClick={() => onEdit(frame)} className={s.button} aria-label="Edit video" title="Edit video">
             <Pencil size={14} /><span>Edit</span>
           </button>
         )}
@@ -176,6 +177,11 @@ function Bench({ src, poster, title, projectId, onEdit, onClose }: PlayerProps) 
           </button>
         )}
       </header>
+      {draftTitle && (
+        <p className={s.warning} role="status">
+          Last cut · Render “{draftTitle}” again to include your latest edits in the video and download.
+        </p>
+      )}
 
       <div className={s.stage} style={{ '--ar': aspect } as CSSProperties}>
         <canvas ref={glow} width={32} height={18} aria-hidden="true" className={s.glow} />

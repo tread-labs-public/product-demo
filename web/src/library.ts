@@ -1,4 +1,5 @@
-import type { Film } from './model'
+import { carryNotes, legacyNotes } from './bench/cut'
+import type { Film, Plan } from './model'
 
 export type Project = {
   id: string
@@ -7,6 +8,7 @@ export type Project = {
   film: Film
   updated: number
   rendered?: number
+  cut?: Pick<Plan, 'title' | 'scenes'>
   video?: Blob
 }
 export type Row = Omit<Project, 'video'>
@@ -64,12 +66,18 @@ export function accountEpoch(): Promise<number> {
   })
 }
 
+function withCut(row: Row): Row {
+  // Older exports only have a trustworthy title and timing until the first edit.
+  if (!row.cut && row.rendered && row.rendered === row.updated) return { ...row, cut: row.film.plan }
+  return row
+}
+
 export async function list(owner?: string): Promise<Row[]> {
   const rows: Row[] = await run(false, (drafts) => {
     const all = drafts.getAll()
     return () => all.result
   })
-  return rows.filter((row) => row.owner === owner).sort((a, b) => b.updated - a.updated)
+  return rows.filter((row) => row.owner === owner).map(withCut).sort((a, b) => b.updated - a.updated)
 }
 
 export async function save(
@@ -94,7 +102,19 @@ export async function save(
       }
       if (video && newVideo) {
         videos.put(video, row.id)
-        if (previous?.rendered) tx.objectStore('notes').delete(row.id + ':' + previous.rendered)
+        if (previous?.rendered && previous.rendered !== row.rendered) {
+          const store = tx.objectStore('notes')
+          const key = row.id + ':' + previous.rendered
+          const request = store.get(key)
+          request.onsuccess = () => {
+            const notes = request.result ?? legacyNotes('product-demo:comments:' + key)
+            if (!notes.length) return
+            const before = (previous.cut ?? previous.film.plan).scenes
+            const after = (row.cut ?? row.film.plan).scenes
+            store.put(carryNotes(notes, before, after), row.id + ':' + row.rendered)
+            store.delete(key)
+          }
+        }
       }
       drafts.put(row)
     }
@@ -110,7 +130,7 @@ export function readProject(row: Row): Promise<Project | undefined> {
     const video = videos.get(row.id)
     return () =>
       latest.result && latest.result.owner === row.owner && video.result
-        ? { ...latest.result, video: video.result }
+        ? { ...withCut(latest.result), video: video.result }
         : undefined
   })
 }

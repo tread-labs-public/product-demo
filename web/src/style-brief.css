@@ -1,0 +1,9 @@
+.style-brief { display: grid; gap: 8px; margin-block: 12px; }
+.style-brief label { font-size: 14px; font-weight: 540; letter-spacing: -.02em; }
+.style-brief textarea {
+  width: 100%; min-width: 0; resize: vertical; min-height: 82px; padding: 11px 13px;
+  font: inherit; font-size: 14px; line-height: 1.45; color: var(--wn-bone);
+  background: var(--wn-ink); border: 1px solid var(--wn-rule); border-radius: 10px;
+}
+.style-brief textarea:focus { border-color: var(--wn-spark); outline: 2px solid #ff843f24; }
+.style-brief small { color: var(--wn-fog); font-size: 12px; line-height: 1.5; }

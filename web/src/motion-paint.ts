@@ -112,8 +112,8 @@ function split(c: Context, words: string[], width: number) {
 }
 
 // Find the narrowest measure that keeps the lines balanced, even on a one-word headline.
-function compose(c: Context, value: string, width: number, size: number, weight: number, rows: number) {
-  font(c, size, weight, weight > 500 ? -.035 : -.012)
+export function compose(c: Context, value: string, width: number, size: number, weight: number, rows: number, face = font) {
+  face(c, size, weight, weight > 500 ? -.035 : -.012)
   const text = value.replace(/\s+/g, ' ').trim()
   const words = text.split(/(?= )/).flatMap(word => {
     if (rows === 1 || c.measureText(word).width < width * 1.3) return [word]

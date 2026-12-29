@@ -42,7 +42,7 @@ const server = createServer(async (req, res) => {
       return
     }
     if (vite) {
-      if (url.pathname === '/studio' || url.pathname === '/studio/') req.url = '/index.html'
+      if (['/studio', '/studio/', '/examples', '/examples/'].includes(url.pathname)) req.url = '/index.html'
       return vite.middlewares(req, res)
     }
     await serve(req, res, url, dir)

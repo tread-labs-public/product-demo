@@ -2,6 +2,7 @@ import type { Film } from './model.ts'
 
 // Read the edited captions on each pass so changing the story also changes the illustration.
 export function illustration({ source, plan }: Film) {
+  if (plan.style === 'scratch') return
   const action = plan.scenes[2].caption
   const result = plan.scenes[3].caption
   if (/\bbar chart\b/i.test(action) && /\bline chart\b/i.test(result)) return 'chart'

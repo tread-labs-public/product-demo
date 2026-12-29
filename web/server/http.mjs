@@ -4,6 +4,7 @@ import { extname, join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 
 const types = {
+  '.json': 'application/json; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -41,7 +42,7 @@ export function byteRange(header, size) {
 
 export async function serve(req, res, url, dir) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405, { Allow: 'GET, HEAD' }).end()
-  const path = ['/', '/studio', '/studio/'].includes(url.pathname) ? '/index.html' : url.pathname
+  const path = ['/', '/studio', '/studio/', '/examples', '/examples/'].includes(url.pathname) ? '/index.html' : url.pathname
   const mime = types[extname(path)]
   if (!mime || !/^\/(?:[\w-]+\/)*[\w-]+(?:\.en)?\.[a-z0-9]+$/.test(path)) return res.writeHead(404).end()
   const file = join(dir, path)

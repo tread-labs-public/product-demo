@@ -1,7 +1,8 @@
 import { MessageSquare, Plus, Trash2, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { updates } from '../library'
-import { timedNotes, type Edit, type Note } from './notes'
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { updates, type Row } from '../library'
+import { frameIn, momentAt, type Note } from './cut'
+import { timedNotes, type Edit } from './notes'
 import { FPS, timecode } from './media'
 import s from './bench.module.css'
 
@@ -206,7 +207,10 @@ export function CommentList({ comments, frame, jump }: Moment) {
                 title="Go to this frame"
               >
                 <span>{timecode(note.frame)}</span>
-                <span>{note.text}</span>
+                <span>
+                  {note.origin && <small className={s.earlier}>Earlier cut · {timecode(note.origin.frame)}</small>}
+                  {note.text}
+                </span>
               </button>
               <button
                 type="button"
@@ -222,5 +226,52 @@ export function CommentList({ comments, frame, jump }: Moment) {
         </ol>
       )}
     </>
+  )
+}
+
+type EditorProps = {
+  project: Row
+  reviewFrame?: number
+  current: number
+  seek: (seconds: number) => void
+}
+
+export function EditorComments({ project, reviewFrame, current, seek }: EditorProps) {
+  const { notes } = useComments(project.id + ':' + project.rendered)
+  const scenes = project.film.plan.scenes
+  const rendered = project.cut?.scenes ?? scenes
+  const stale = project.updated !== project.rendered
+  const openFrame = useEffectEvent((frame: number) => {
+    seek(frameIn(momentAt(frame, rendered), scenes) / FPS)
+  })
+  useLayoutEffect(() => {
+    if (reviewFrame !== undefined) openFrame(reviewFrame)
+  }, [reviewFrame])
+
+  if (!notes.length && !stale) return null
+  return (
+    <section className={s.feedback} aria-label="Review comments">
+      {stale && <p className={s.warning}>
+        Last cut{project.cut && ` “${project.cut.title}”`} · Render again to include your edits.
+      </p>}
+      {!!notes.length && (
+        <details open>
+          <summary>Comments on the last cut · {notes.length}</summary>
+          <ol className={s.notes}>
+            {notes.map((note) => {
+              const moment = note.origin ?? momentAt(note.frame, rendered)
+              return (
+                <li key={note.id} data-active={moment.scene === current || undefined}>
+                  <button type="button" className={s.note} onClick={() => seek(frameIn(moment, scenes) / FPS)}>
+                    <span>Scene {moment.scene + 1} · {timecode(moment.frame)}{note.origin && ' · Earlier cut'}</span>
+                    <span>{note.text}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+        </details>
+      )}
+    </section>
   )
 }

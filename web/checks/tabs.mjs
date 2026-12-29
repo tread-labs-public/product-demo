@@ -174,6 +174,62 @@ async function watch(page) {
   await page.waitForFunction(() => document.querySelector('video')?.duration > 0)
 }
 
+test('review follows the selected scene and keeps the last cut separate from later edits', async (t) => {
+  const open = await studio(t)
+  const page = await draft(open)
+  const title = page.getByLabel('Film title')
+  const download = page.getByRole('link', { name: 'Download video' })
+  const comments = page.getByRole('region', { name: 'Review comments' })
+  async function render() {
+    await button(page, 'Render film').click()
+    await download.waitFor({ timeout: 120000 })
+    await page.waitForFunction(() => document.querySelector('video')?.duration > 0)
+  }
+
+  await title.fill('First cut')
+  const seconds = Number(await page.getByLabel('Scene duration').inputValue())
+  await render()
+  const frame = Math.round(seconds * 30) + 15
+  await page.locator('video').evaluate((video, frame) => { video.currentTime = (frame + 0.5) / 30 }, frame)
+  await page.locator(`[role="slider"][aria-valuenow="${frame}"]`).waitFor()
+  await comment(page, 'Hold this shot')
+  await notes(page).getByText('Hold this shot').waitFor()
+
+  await button(page, 'Edit video').click()
+  await comments.getByText('Hold this shot').waitFor()
+  const position = async () => Number(await page.getByLabel('Playhead').inputValue())
+  assert.equal(await position(), seconds + 0.5)
+  await button(page, 'Previous scene').click()
+  await page.getByLabel('Scene duration').fill('5')
+  await title.fill('Renamed draft')
+  await comments.getByText('Hold this shot').click()
+  assert.equal(await position(), 5.5)
+
+  await button(page, 'Back').click()
+  await button(page, 'Last cut').click()
+  await page.getByRole('heading', { name: 'First cut' }).waitFor()
+  await page.getByRole('status').filter({ hasText: 'Renamed draft' }).waitFor()
+  assert.match(await download.getAttribute('download'), /^First cut\.(mp4|webm)$/)
+  await notes(page).getByText('Hold this shot').click()
+  await button(page, 'Edit video').click()
+  assert.equal(await position(), 5.5)
+
+  await render()
+  assert.match(await download.getAttribute('download'), /^Renamed draft\.(mp4|webm)$/)
+  await page.reload()
+  await watch(page)
+  await notes(page).getByText('Earlier cut', { exact: false }).waitFor()
+  await notes(page).getByText('Hold this shot').click()
+  await page.locator('[role="slider"][aria-valuenow="165"]').waitFor()
+  await notes(page).getByRole('button', { name: /^Delete comment/ }).click()
+  await notes(page).waitFor({ state: 'hidden' })
+  await page.reload()
+  await watch(page)
+  await comment(page, 'New note')
+  await notes(page).getByText('New note').waitFor()
+  assert.equal(await notes(page).getByRole('listitem').count(), 1)
+})
+
 test('two players and a stale editor share one export without losing or restoring comments', async (t) => {
   const open = await studio(t)
   const first = await draft(open)

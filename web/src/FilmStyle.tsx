@@ -9,6 +9,7 @@ const descriptions: Record<Style, string> = {
   'pro-max': 'Walk through a task and show the result on screen.',
   signal: 'Show how two inputs come together in one answer.',
   'pixel-ember': 'Highlight a single action with quick pixel art cuts.',
+  scratch: 'Describe your look. The engine handles timing, easing and smooth transitions.',
 }
 
 function positionPreview(button: HTMLButtonElement, preview: HTMLDivElement) {
@@ -18,13 +19,7 @@ function positionPreview(button: HTMLButtonElement, preview: HTMLDivElement) {
   const left = r.left - 18
   const right = window.innerWidth - r.right - 18
   const vertical = Math.max(above, below)
-  const horizontal = Math.max(left, right)
-  // Keep the eye clear so the same click can pin a hover preview on short screens.
-  preview.style.maxWidth = ''
-  preview.style.removeProperty('--preview-height')
-  const beside = preview.offsetHeight > vertical && horizontal >= 260
-  if (beside) preview.style.maxWidth = horizontal + 'px'
-  else preview.style.setProperty('--preview-height', vertical + 'px')
+  const beside = preview.offsetHeight > vertical
   const w = preview.offsetWidth
   const h = preview.offsetHeight
   const x = beside
@@ -153,7 +148,7 @@ export default function FilmStyle({ value, onChange, disabled }: Props) {
   const pinned = useRef<Style | null>(null)
   const id = useId()
   return (
-    <fieldset disabled={disabled}>
+    <fieldset className="film-styles" disabled={disabled}>
       <legend>Film style</legend>
       <div className="looks">
         {looks.map((look) => (
@@ -175,12 +170,14 @@ export default function FilmStyle({ value, onChange, disabled }: Props) {
               <span className="style-description" id={id + look.key}>
                 {descriptions[look.key]}
               </span>
-              <span className="style-length">
-                <Clock3 size={14} aria-hidden="true" />
-                Example · {look.length}
-              </span>
+              {look.length && (
+                <span className="style-length">
+                  <Clock3 size={14} aria-hidden="true" />
+                  Example · {look.length}
+                </span>
+              )}
             </label>
-            <Preview look={look} pinned={pinned} />
+            {look.key !== 'scratch' && <Preview look={look} pinned={pinned} />}
           </div>
         ))}
       </div>
