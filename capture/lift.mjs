@@ -561,6 +561,8 @@ function snapshot(root, o) {
       else if (/^(xlink:)?href$|^(action|formaction|ping|cite)$/.test(name) && (html || c.localName === 'a')) at.value = cut(at.value);
     }
   };
+  // A control named "style" hides its form's native style getter, including on a detached clone.
+  const inlineStyle = (el) => el instanceof HTMLFormElement ? Reflect.get(HTMLElement.prototype, 'style', el) : el.style;
   const clone = root.cloneNode(true);
   const raw = root.cloneNode(true); // keeps every attribute, for the CSS to be matched against; never written
   clone.querySelectorAll('template').forEach((t) => t.content.replaceChildren()); // never drawn, and the masking below does not reach inside
@@ -600,7 +602,7 @@ function snapshot(root, o) {
     const st = stateOf(l); // CSS :hover & co are rewritten to match this attribute
     if (st) c.setAttribute('data-lift-state', st);
     if (partAt.has(i)) c.setAttribute('data-lift-part', partAt.get(i).join(' '));
-    if (baked.has(l)) Object.entries(baked.get(l)).forEach(([p, v]) => c.style.setProperty(p, v));
+    if (baked.has(l)) Object.entries(baked.get(l)).forEach(([p, v]) => inlineStyle(c).setProperty(p, v));
     if (l.scrollTop || l.scrollLeft) c.setAttribute('data-lift-scroll', `${l.scrollLeft},${l.scrollTop}`);
     noteText(l, [...l.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join(''));
     for (const p of ['::before', '::after']) {
@@ -676,7 +678,7 @@ function snapshot(root, o) {
 
   // The root sits at (0,0) of the shell with its measured border box.
   const zoom = root.currentCSSZoom ?? 1;
-  const imp = (p, v) => clone.style.setProperty(p, v, 'important');
+  const imp = (p, v) => inlineStyle(clone).setProperty(p, v, 'important');
   [['margin', '0'], ['transform', 'none'], ['translate', 'none'], ['rotate', 'none'], ['scale', 'none'], ['float', 'none'],
     ['top', 'auto'], ['right', 'auto'], ['bottom', 'auto'], ['left', 'auto'], ['box-sizing', 'border-box'],
     ['width', `${r.width / zoom}px`], ['height', `${r.height / zoom}px`], ['min-width', '0'], ['min-height', '0'],
@@ -741,7 +743,7 @@ function snapshot(root, o) {
     }
     parent = self;
   }
-  for (const [p, v] of Object.entries(before.inherited.parent)) clone.parentElement.style.setProperty(p, v);
+  for (const [p, v] of Object.entries(before.inherited.parent)) inlineStyle(clone.parentElement).setProperty(p, v);
 
   // Symbols, gradients and clip paths the element uses from elsewhere in the page come along, unseen.
   const holder = (style) => {
@@ -773,7 +775,7 @@ function snapshot(root, o) {
   for (let cp = 32; cp < 127; cp += 1) chars.add(cp); // digits/latin the film may roll or retype
   const pseudo = window.__liftBakedPseudo.map(([el, name, end]) => [C[L.indexOf(el)], name, end]).filter(([c]) => c);
   ['__liftBefore', '__liftBaked', '__liftBakedPseudo', '__liftWarn', '__liftBake'].forEach((k) => { delete window[k]; });
-  window.__lift = { shell, defs, urls, sprites, pseudo, own: L.map((l, i) => [R[i], C[i], l]), around, beside, families: [...families], styles: [...styles], chars: [...chars], faces: [...faces] };
+  window.__lift = { inlineStyle, shell, defs, urls, sprites, pseudo, own: L.map((l, i) => [R[i], C[i], l]), around, beside, families: [...families], styles: [...styles], chars: [...chars], faces: [...faces] };
   return {
     fingerprint: window.__liftFp(root),
     overrides,
@@ -797,6 +799,7 @@ function snapshot(root, o) {
 // ({ url: data URL }) while the page cannot read some files; what is still missing on the `last` run fails.
 async function build(o) {
   const S = window.__lift;
+  const { inlineStyle } = S;
   const warn = [];
   const missing = []; // files that could not be inlined: NOT_INLINED
   const lostFonts = []; // fonts that could not: the ones the page draws with fail the fidelity check, by name
@@ -864,7 +867,7 @@ async function build(o) {
       try { hit = l.matches(s); } catch (e) { /* a selector matches() cannot read */ }
       if (!hit) continue;
       const cs = getComputedStyle(l);
-      for (const p of props) c.style.setProperty(p, cs.getPropertyValue(p));
+      for (const p of props) inlineStyle(c).setProperty(p, cs.getPropertyValue(p));
       for (const name of ['before', 'after'].filter((x) => sel.includes(`:${x}`))) {
         const ps = getComputedStyle(l, `::${name}`);
         if (!/^(none|normal)$/.test(ps.content)) pseudoRule(c, `::${name}`, Object.fromEntries(props.map((p) => [p, ps.getPropertyValue(p)])));
@@ -873,7 +876,7 @@ async function build(o) {
   };
   for (const [, c] of S.own) c.removeAttribute('data-lift-bake');
   for (const [c, name, end] of S.pseudo) pseudoRule(c, name, end);
-  for (const [, c, l] of [...S.around, ...S.own]) for (const p of lost(l.style)) c.style.setProperty(p, getComputedStyle(l).getPropertyValue(p));
+  for (const [, c, l] of [...S.around, ...S.own]) for (const p of lost(inlineStyle(l))) inlineStyle(c).setProperty(p, getComputedStyle(l).getPropertyValue(p));
 
   // Declarations that follow a nested rule. Chrome before 130 has no such object and moves them up.
   const isLoose = (r) => typeof CSSNestedDeclarations === 'function' && r instanceof CSSNestedDeclarations;
@@ -979,7 +982,10 @@ async function build(o) {
   for (const { el, url, id } of S.sprites) await takeSprite(el, url, id);
   // Inline styles first through decl(), from the clone's CSSOM (intact: only the attribute string drops
   // the lists), before any string rewrite re-parses them.
-  for (const el of S.shell.querySelectorAll('[style]')) if (Object.keys(o.lists).some((img) => el.style.getPropertyValue(img).includes(','))) el.setAttribute('style', decl(el.style));
+  for (const el of S.shell.querySelectorAll('[style]')) {
+    const st = inlineStyle(el);
+    if (Object.keys(o.lists).some((img) => st.getPropertyValue(img).includes(','))) el.setAttribute('style', decl(st));
+  }
   for (const el of S.shell.querySelectorAll('[style*="url("]')) el.setAttribute('style', await inline(abs(el.getAttribute('style'), document.baseURI)));
   for (const el of [S.shell, ...S.shell.querySelectorAll('[style]')]) el.setAttribute('style', px(el.getAttribute('style')));
 

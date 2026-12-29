@@ -319,6 +319,22 @@ const fid2 = await checkFidelity(hostile, { browser: browser2 });
 assert.ok(fid2.ssim >= 0.995 && fid2.fontsMatch, 'renders the same in a hostile document');
 });
 
+test('forms keep their inline CSS when a control is named style', { timeout: 60_000 }, async (t) => {
+  const browser = await launchChrome();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 800, height: 600 }, deviceScaleFactor: 2 });
+  await page.setContent(`<!doctype html><style>:root { --line: blue }</style>
+    <div><form style="border: 5px solid var(--line); border-top: none">
+      <input type="radio" name="style" checked><input type="radio" name="style">
+    </form></div>
+    <form id="single" style="background: lime"><input id="style" type="checkbox" checked></form>`);
+  for (const [selector, name] of [['div', 'radio-group'], ['#single', 'single-control']]) {
+    const meta = await liftElement(page, selector, { name, outDir: OUT });
+    const f = await checkFidelity(meta.dir, { browser });
+    assert.ok(f.pass, `${name}: ssim ${f.ssim}, tile ${f.tile}`);
+  }
+});
+
 test('framework CSS: @property defaults reach the lift, and nested rules are resolved like the rest', { timeout: 60_000 }, async (t) => {
   const browser = await launchChrome();
   t.after(() => browser.close());
