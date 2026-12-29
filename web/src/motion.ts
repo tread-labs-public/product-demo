@@ -2,8 +2,18 @@ import type { Film, Style } from './model'
 import type { Context } from './motion-paint'
 import { blend, copy, halo, linear, ramp, seat, stroke, visibleAccent } from './motion-paint'
 import { mark, subject, tileCut } from './motion-mark'
-import { resultArt } from './motion-result'
+import { resultArt, route } from './motion-result'
 import { screen } from './motion-source'
+import { illustration } from './illustration'
+import { chart } from './motion-chart'
+import { formatCode } from './motion-format'
+import { issues } from './motion-terminal'
+import { api, build } from './motion-web'
+
+const drawings = {
+  chart, issues, api, build, format: formatCode,
+  map: (c: Context, accent: string, phase: number) => route(c, accent, ramp(phase, .12, .6) * .24 + ramp(phase, 1, 1.6) * .76),
+}
 
 function horizon(c: Context, accent: string, top: number) {
   const radius = 4065
@@ -75,6 +85,8 @@ export function drawFrame(c: Context, film: Film, timeInSeconds: number, image?:
   const right = ramp(detail, -.36, .39)
   const turn = ramp(result, -.3, .32)
   const close = ramp(end, -.36, .42)
+  const drawing = illustration(film)
+  const lift = drawing ? ramp(detail, .18, .64) : 0
 
   c.save()
   c.setTransform(c.canvas.width / 1920, 0, 0, c.canvas.height / 1080, 0, 0)
@@ -102,9 +114,9 @@ export function drawFrame(c: Context, film: Film, timeInSeconds: number, image?:
   if (product > -.25 && result < .26) {
     const arrive = ramp(product, -.25, .41, seat)
     c.save()
-    c.globalAlpha *= arrive * (1 - ramp(result, -.25, .12))
+    c.globalAlpha *= arrive * (1 - ramp(result, -.25, .12)) * (1 - lift)
     c.translate(turn * 765, 780 * (1 - arrive))
-    screen(c, film, accent, product + .07, detail, right, image)
+    if (lift < 1) screen(c, film, accent, product + .07, detail, right, image)
     c.restore()
 
     if (detail < .15) {
@@ -121,6 +133,21 @@ export function drawFrame(c: Context, film: Film, timeInSeconds: number, image?:
     }
   }
 
+  if (drawing && lift > 0 && close < .93) {
+    const phase = result < 0 ? Math.max(0, detail - .42) / (scenes[2].seconds - .42)
+      : 1 + Math.min(1, result / scenes[3].seconds)
+    const x = blend(blend(1308, 520, turn), 960, close)
+    const y = blend(540 + 64 * (1 - lift), 216, close)
+    const size = blend(1.13 - .13 * turn, .23, close)
+    c.save()
+    c.translate(x, y)
+    c.scale(size, size)
+    c.globalAlpha *= lift * (1 - ramp(close, .52, .93))
+    halo(c, 0, 0, 508, 437, accent, .105)
+    drawings[drawing](c, accent, phase)
+    c.restore()
+  }
+
   if (result > -.17) {
     const arrive = ramp(result, -.17, .52, seat)
     const glyph = subject(film)
@@ -132,7 +159,7 @@ export function drawFrame(c: Context, film: Film, timeInSeconds: number, image?:
     c.save()
     c.translate(x, y)
     c.globalAlpha *= arrive
-    if (switchArt < 1) {
+    if (!drawing && switchArt < 1) {
       c.save()
       c.globalAlpha *= 1 - switchArt
       c.scale(size, size)

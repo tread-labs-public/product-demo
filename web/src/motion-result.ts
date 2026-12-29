@@ -254,7 +254,7 @@ function messages(c: Context, a: string, u: number) {
   }
 }
 
-function route(c: Context, a: string, u: number) {
+export function route(c: Context, a: string, u: number) {
   c.save()
   c.rotate(-.055)
   pane(c, 658, 480, a)

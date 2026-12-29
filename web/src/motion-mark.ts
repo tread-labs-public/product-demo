@@ -1,3 +1,4 @@
+import { illustration } from './illustration'
 import type { Film, Style } from './model'
 import type { Context } from './motion-paint'
 import { blend, box, disc, halo, linear, ramp, rule, seat, shade, stroke } from './motion-paint'
@@ -36,6 +37,8 @@ const subjects: [RegExp, Icon][] = [
 
 export function subject(film: Film): Icon {
   const { source, plan } = film
+  const drawing = illustration(film)
+  if (drawing) return ({ chart: 'chart', format: 'code', map: 'map', api: 'code', issues: 'terminal', build: 'browser' } as const)[drawing]
   const scenes = plan.scenes.slice(0, 4).map(s => source.files.includes(s.caption) ? '' : s.headline + ' ' + s.caption)
   const contexts = [source.description, source.topics.join(' '), source.fullName, ...scenes.slice(1)]
   for (const text of contexts) {

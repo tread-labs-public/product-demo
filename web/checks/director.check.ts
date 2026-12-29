@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { illustration } from '../src/illustration.ts'
 import { direct, directorPrompt, review } from '../src/director.ts'
 import type { Plan, Source, Style } from '../src/model.ts'
 
@@ -357,6 +358,7 @@ test('a technical paragraph can support two short beats across styles', () => {
     const plan = direct(source, 'make a video', style)
     valid(plan)
     assert.equal(plan.title, 'CodeLine')
+    assert.equal(illustration({ source, plan }), 'format')
     assert.equal(plan.scenes[2].headline, 'A line runs long')
     assert.equal(plan.scenes[3].headline, 'Format on save')
   }
@@ -373,24 +375,30 @@ test('a chart comparison needs both chart types and yields to an explicit featur
   const plan = direct(source)
   valid(plan)
   assert.equal(plan.scenes[1].caption, 'Charts using the canvas element')
+  assert.equal(illustration({ source, plan }), 'chart')
   assert.match(plan.scenes[2].caption, /bar chart/)
   assert.match(plan.scenes[3].caption, /line chart/)
-  assert.match(direct(source, 'Focus on PDF export').scenes[3].caption, /PDF/)
+  const edited = direct(source, 'Focus on PDF export')
+  assert.match(edited.scenes[3].caption, /PDF/)
+  assert.equal(illustration({ source, plan: edited }), undefined)
+  plan.scenes[3].caption = 'See a breakdown of features.'
+  assert.equal(illustration({ source, plan }), undefined)
   assert.doesNotMatch(JSON.stringify(direct({ ...source, files: ['docs/charts/bar.md', 'fixtures/line.ts'] })), /line chart/)
 })
 
 test('developer workflows require evidence about the product and its result', () => {
   const examples = [
-    ['A web build tool', 'A dev server with hot module replacement.', 'A build command bundles your code into static assets.', 'Ready to ship'],
-    ['A Python API framework', 'For building APIs with Python type hints.', 'Automatic interactive documentation.', 'Interactive API docs'],
-    ['Browser maps', 'For publishing maps on websites.', 'GPU-accelerated vector tile rendering.', 'Inside the browser'],
-    ['A command line client', 'Built for teams.', 'It brings pull requests, issues and files to your terminal.', 'Pull requests'],
+    ['A web build tool', 'A dev server with hot module replacement.', 'A build command bundles your code into static assets.', 'Ready to ship', 'build'],
+    ['A Python API framework', 'For building APIs with Python type hints.', 'Automatic interactive documentation.', 'Interactive API docs', 'api'],
+    ['Browser maps', 'For publishing maps on websites.', 'GPU-accelerated vector tile rendering.', 'Inside the browser', 'map'],
+    ['A command line client', 'Built for GitHub teams.', 'It brings pull requests, issues and files to your terminal.', 'Pull requests', 'issues'],
   ]
-  for (const [description, first, last, title] of examples) {
+  for (const [description, first, last, title, graphic] of examples) {
     const source = { ...sparse, description, readme: first + '\n\n' + last }
     const plan = direct(source)
     valid(plan)
     assert.equal(plan.scenes[3].headline, title)
+    assert.equal(illustration({ source, plan }), graphic)
     assert.notEqual(direct({ ...source, readme: first + '\n\n## History\n' + last }).scenes[3].headline, title)
     assert.notEqual(direct({ ...source, description: 'A school project.' }).scenes[3].headline, title)
   }
