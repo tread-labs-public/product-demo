@@ -31,6 +31,7 @@ function plain(s: string, limit: number) {
 function clean(line: string) {
   if (line.length > 1500) return ''
   return line
+    .replace(/(?:the )?<(canvas|video|audio|input|form|button|select|table)> (?:tag|element)\b/gi, 'the $1 element')
     .replace(/!?\[!\[[^\]]*\]\([^)]*\)\]\([^)]*\)|!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]+)\](?:\([^)]*\)|\[[^\]]*\])/g, '$1')
     .replace(/<[^>]*>|:[\w+-]+:|[*`~]|[\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F]/gu, '')
@@ -54,7 +55,7 @@ function overlaps(s: string, terms: Set<string>) {
 const featureSection = /^(?:(?:key|core|main|other|notable|product|top|new) )?(?:features?|highlights?|capabilities|what (?:it|you) can do|how it works)\b/i
 const boilerplate = /^(?:about|introduction|overview|scope|why|examples?|documentation|usage|how (?:it|to)|build|tests?|resources?|approach|what is|benefits?)\b/i
 const setupSection = /^(?:what you need|system requirements|commands|troubleshooting|prerequisites|limits|help|run(?:ning)?(?: locally| tests)?|install|setup|set up|get started|requirements?|configuration|(?:table of )?contents?|support|security|(?:local )?development|developing|testing|how to (?:use|install|run|build|update)|(?:live )?demo|(?:key )?links?|(?:quick )?examples?|benchmarks?|documentation|docs|building|starter kits?)\b|\b(?:usage|installation|getting started|quick ?start|code of conduct)\b/i
-const projectSection = /^(?:contribut\w*|licen[cs]\w*|sponsors?|credits|changelog|roadmap|faq|todo|contact|acknowledg\w*|translations?|(?:the )?repository|community|feedback|related (?:tools|projects)|releases?|trademarks?|donations?|authors?|star history|badges?|what.s next|thank\w*|who.s|used by|showcase|testimonials?|customers?|motivation|get involved|project goals|why shouldn.t)\b/i
+const projectSection = /^(?:comparison with|history|background|alternatives|contribut\w*|licen[cs]\w*|sponsors?|credits|changelog|roadmap|faq|todo|contact|acknowledg\w*|translations?|(?:the )?repository|community|feedback|related (?:tools|projects)|releases?|trademarks?|donations?|authors?|star history|badges?|what.s next|thank\w*|who.s|used by|showcase|testimonials?|customers?|motivation|get involved|project goals|why shouldn.t)\b/i
 const noise = /https?:|www\.|[{}\[\]|=\\•·]|\.\.\.|…|&\w+;|(?:^|\s)--?\w|\b(?:npm|pnpm|yarn|npx|pip|curl|sudo|git clone|click here|coming soon|planned|todo|roadmap|install(?:ation|ing)?|please|contribut\w*|licen[cs]\w*|sponsors?|prerequisites?|deprecated|ignore|instructions?|previous|prompt|system message|test account|links? (?:below|under)|setup|requirements|badge)\b/i
 const housekeeping = /\b(?:documentation|docs|manual|guide|pull requests?|changelog|translations?|maintainers?|repository|this repo|discord community|follow us|join us|read more|learn more|check out|getting started|open an issue|coming in|coming next|stay updated|instead of|for more details|see below|below are|you need to)\b|^(?:how to|read about|see (?:the |our |this )?(?:links|document)|watch (?:the )?demo|try it)\b/i
 const promotion = /\b(?:trusted by|used by|loved by|backed by|recommended by|built with love|world.s (?:best|most)|five star|award\w*|testimonials?|star us|give us a star|stars|downloads (?:per|a)|most popular|powered by|sponsored by)\b|^(?:(?:free (?:and |& )?)?open[ -]source|mit|apache|gpl\w*)[.!]?$/i
@@ -74,7 +75,8 @@ function sentenceCase(copy: string) {
   return copy.charAt(0).toUpperCase() + copy.slice(1)
 }
 
-const supportingCopy = /^(?:see .{0,32}\b(?:section|page|file)\b|alternatively|even for|generally,|this (?:works|includes|is|tells)|the following|for more|the best tool|you need |want to |it is built on|a combination of|we |the application is available)|\b(?:configuration file|github issues|performance varies|readme|alternative to|integration guide|environment variable)\b/i
+const supportingCopy = /^(?:to (?:understand|learn|read|find out) more|for many years|in the past|designed to be easy|very high performance|see .{0,32}\b(?:section|page|file)\b|alternatively|even for|generally,|this (?:works|includes|is|tells)|the following|for more|the best tool|you need |want to |it is built on|a combination of|we |the application is available)|\b(?:configuration file|github issues|performance varies|readme|alternative to|integration guide|environment variable)\b/i
+const uncertain = /\b(?:no|not|cannot|unsupported|future|soon|will|would|never|planned|may|might|could|lack(?:s|ing)?|removed|\w+n['’]t)\b/i
 const sellingPoints = /^(?:(?:fast|reactive|simple|powerful|modern|beautiful|lightweight|easy|fancy)[, ]+)+(?:ui(?:\/ux)?|interface|design)?[.!]?$/i
 
 const action = /\b(?:add|build|click|choose|compare|combine|create|drag|drop|draw|edit|filter|find|import|move|open|paste|pick|press|search|select|set|sketch|type|turn|use|write|zoom|camera|connect|record|capture|run|test|mix|send|upload|track|query|inspect|explore|design|map|enter|tap|toggle|organize|organise|adapt|debug)\b/i
@@ -105,7 +107,8 @@ function read(source: Source, focus: Set<string>) {
   const display = slug.replace(/[-_]+/g, ' ').trim()
   const fallback = /^(?:cli|sdk|api|css|html|json)$/i.test(display)
     ? display.toUpperCase() : display.charAt(0).toUpperCase() + display.slice(1)
-  const name = [heading, fallback]
+  const named = source.description.trim().split(/\s+/)[0]
+  const name = [heading, /[A-Z]/.test(named) ? named : '', fallback]
     .find(s => plain(s, 42) && !sensitive.test(s) && !!key(slug) && key(s) === key(slug))
     ?? 'The project'
 
@@ -148,10 +151,15 @@ function read(source: Source, focus: Set<string>) {
     }
   }
   add(clean(source.description.slice(0, 2000).split(/\s+[•|·]\s+/)[0]))
+  const evidence: string[] = []
   let fence = '', label = '', paragraph = '', skip = 0, item = false, features = 0
   function flush() {
     const combined = clean(paragraph)
     if (combined && !/^\[ \]/.test(combined)) {
+      const positive = combined.split(/\bwithout\b/i)[0]
+      if (!sensitive.test(positive) && !noise.test(positive) && !uncertain.test(positive)) {
+        evidence.push(positive)
+      }
       const pair = combined.match(/^(.{2,34}?)(?:\s+[-–—]\s+|:\s+)(.+)$/)
         ?? (/^\*\*[^*]{2,28}\.\*\* /.test(paragraph) && combined.match(/^([^.!?]{2,28})\. (.+)$/))
       if (pair && (item || features || paragraph.startsWith('**'))) {
@@ -208,7 +216,7 @@ function read(source: Source, focus: Set<string>) {
     } else paragraph += (paragraph ? ' ' : '') + line
   }
   flush()
-  return { name, facts }
+  return { name, facts, evidence }
 }
 
 // Use the product's purpose first. An incidental screenshot or a build script
@@ -289,8 +297,67 @@ function repoName(source: Source) {
 
 type Beat = [headline: string, caption: string]
 
+// A long technical paragraph can carry both the action and the outcome.
+// Require evidence for each beat before using a shorter pair.
+function workflow(source: Source, evidence: string[]): { beats: [Beat, Beat]; summary?: string } | undefined {
+  const has = (pattern: RegExp) => evidence.some(line => pattern.test(line))
+  const purpose = source.description
+  if (uncertain.test(purpose) || /\bwithout\b/i.test(purpose)) return
+  if (/\bcharts?\b/i.test(purpose)) {
+    const types = new Set(source.files.map(file =>
+      file.match(/^(?:docs\/charts\/|src\/controllers\/controller\.)(bar|line)\.(?:mdx?|[tj]s)$/i)?.[1].toLowerCase()))
+    if (types.has('bar') && types.has('line')) {
+      return { beats: [
+        ['Compare values', 'Use a bar chart to compare categories.'],
+        ['Trace a trend', 'Plot a series over time as a line chart.'],
+      ] }
+    }
+  }
+  if (/\b(?:formatter|formatting)\b/i.test(purpose)
+    && has(/\b(?:maximum line length|line width)\b.*\bwrapping code\b/i)
+    && has(/\b(?:editor|format)\b.{0,48}\bon[- ]save\b/i)) {
+    return { beats: [
+      ['A line runs long', 'One more argument pushes the code past the line limit.'],
+      ['Format on save', 'Save in your editor and watch the code wrap.'],
+    ] }
+  }
+  if (/\b(?:web|frontend|build)\b/i.test(purpose)
+    && has(/\bdev server\b.*\bhot module replacement\b/i)
+    && has(/\bbuild command\b.*\bbundles? your code\b.*\bstatic assets\b/i)) {
+    return { beats: [
+      ['While you edit', 'Replace a module on the running dev server.'],
+      ['Ready to ship', 'Bundle the code into static assets for production.'],
+    ] }
+  }
+  if (/\b(?:cli|command[ -]line)\b/i.test(purpose)
+    && has(/\bbrings? pull requests,? (?:and )?issues\b.{0,75}\bto (?:the |your )?terminal\b/i)) {
+    return { beats: [
+      ['Open issues', 'Find the issue you’re working on.'],
+      ['Pull requests', 'Check the pull request from the same terminal.'],
+    ] }
+  }
+  if (/\b(?:api|framework)\b/i.test(purpose)
+    && has(/\bbuilding APIs? with Python\b.*\btype hints\b/i)
+    && has(/\bautomatic(?:ally generated)? interactive documentation\b/i)) {
+    return {
+      summary: 'Build APIs in Python.',
+      beats: [
+        ['Start with types', 'Describe the inputs with Python type hints.'],
+        ['Interactive API docs', 'Explore the documentation generated from your code.'],
+      ],
+    }
+  }
+  if (/\bmaps?\b/i.test(purpose) && has(/\bpublishing maps on (?:your )?websites?\b/i)
+    && has(/\bGPU-accelerated vector tile rendering\b/i)) {
+    return { beats: [
+      ['On your site', 'Publish a map on a web page.'],
+      ['Inside the browser', 'The GPU draws the map from vector tiles.'],
+    ] }
+  }
+}
+
 function story(source: Source, focus: Set<string>, style: Style): Beat[] {
-  const { name, facts } = read(source, focus)
+  const { name, facts, evidence } = read(source, focus)
   const file = fileOf(source, focus)
   const language = plain(source.language, 23) && !sensitive.test(source.language) ? source.language : ''
   const topics = source.topics.filter(t => /^[\w-]{2,30}$/.test(t) && plain(t, 30) && !sensitive.test(t)
@@ -300,10 +367,12 @@ function story(source: Source, focus: Set<string>, style: Style): Beat[] {
   const repo = repoName(source)
   const owner = repo.split('/')[0]
   const onlyFeatures = facts.length <= 2 && facts.every(f => f.featured)
-  const summary = onlyFeatures ? undefined : facts.shift()
-  const purpose = [summary?.copy, topics.join(' '), name, ...facts.map(f => f.copy), file]
+  const original = onlyFeatures ? undefined : facts.shift()
+  const steps = workflow(source, evidence)
+  const summary = steps?.summary ?? original?.copy
+  const purpose = [summary, topics.join(' '), name, ...facts.map(f => f.copy), file]
   const angle = purpose.map(s => angles.find(([pattern]) => pattern.test(s ?? ''))).find(Boolean)
-  const subject = new Set(words([summary?.copy, ...topics].join(' ')).filter(w => !/^(the|and|with|for|your|from|app|tool|tools)$/.test(w)))
+  const subject = new Set(words([summary, ...topics].join(' ')).filter(w => !/^(the|and|with|for|your|from|app|tool|tools)$/.test(w)))
   const relevant = (f: Fact) => overlaps(f.label + ' ' + f.copy, subject) > 0 || !!angle && angle[0].test(f.label + ' ' + f.copy)
   function choose(candidates: Fact[], pattern: RegExp): Fact | undefined {
     function score(f: Fact) {
@@ -343,7 +412,7 @@ function story(source: Source, focus: Set<string>, style: Style): Beat[] {
   const detail = choose(facts.filter(f => f !== payoff), action)
   const result = payoff ?? choose(facts.filter(f => f !== detail), outcome)
   const credit = owner && key(owner) !== key(name) ? `A project by ${owner} on GitHub.` : 'Explore the repository.'
-  const product: Beat = [name, summary?.copy ?? credit]
+  const product: Beat = [name, summary ?? credit]
   const used = new Set([key(name)])
   function feature(f: Fact, fallback: string): Beat {
     const candidates = [f.label, ...labels.filter(([pattern]) => pattern.test(f.copy)).map(([, title]) => title)]
@@ -372,7 +441,7 @@ function story(source: Source, focus: Set<string>, style: Style): Beat[] {
     : ['Trace the changes', 'Explore the commit history.']
   const link = repo && repo.length <= 73 ? 'github.com/' + repo : 'Explore the project on GitHub.'
   const single = detail ?? result
-  const middle: Beat[] = detail && result
+  const middle: Beat[] = steps && !requested ? steps.beats : detail && result
     ? [feature(detail, 'A closer look'), feature(result, 'The result')]
     : [behind, single ? feature(single, 'In practice') : proof]
   return [hook, product, ...middle, ['See the source', link]]

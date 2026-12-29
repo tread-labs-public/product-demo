@@ -349,3 +349,49 @@ Download books from the cloud.`,
   assert.match(JSON.stringify(plan), /where you stopped reading/)
   assert.doesNotMatch(JSON.stringify(plan), /Android|cloud|package manager/)
 })
+
+test('a technical paragraph can support two short beats across styles', () => {
+  const source = { ...sparse, fullName: 'tools/codeline', description: 'CodeLine is a code formatter.',
+    readme: 'It respects the maximum line length, wrapping code when needed.\n\nRun in your [editor](https://example.org) on-save without extra steps.' }
+  for (const style of styles) {
+    const plan = direct(source, 'make a video', style)
+    valid(plan)
+    assert.equal(plan.title, 'CodeLine')
+    assert.equal(plan.scenes[2].headline, 'A line runs long')
+    assert.equal(plan.scenes[3].headline, 'Format on save')
+  }
+  for (const suffix of ['## Roadmap\nRun in the editor on-save.', 'It cannot run in the editor on-save.',
+    'The editor doesn’t format on save.', 'It runs without editor support on-save.', '## Install\nFormat on save.']) {
+    const readme = source.readme.split('\n')[0] + '\n\n' + suffix
+    assert.notEqual(direct({ ...source, readme }).scenes[3].headline, 'Format on save')
+  }
+})
+
+test('a chart comparison needs both chart types and yields to an explicit feature request', () => {
+  const source = { ...sparse, description: 'Charts using the <canvas> tag', files: ['docs/charts/bar.md', 'src/controllers/controller.line.ts'],
+    readme: '## Features\n- Export a chart to PDF.\n- Drag to pan.' }
+  const plan = direct(source)
+  valid(plan)
+  assert.equal(plan.scenes[1].caption, 'Charts using the canvas element')
+  assert.match(plan.scenes[2].caption, /bar chart/)
+  assert.match(plan.scenes[3].caption, /line chart/)
+  assert.match(direct(source, 'Focus on PDF export').scenes[3].caption, /PDF/)
+  assert.doesNotMatch(JSON.stringify(direct({ ...source, files: ['docs/charts/bar.md', 'fixtures/line.ts'] })), /line chart/)
+})
+
+test('developer workflows require evidence about the product and its result', () => {
+  const examples = [
+    ['A web build tool', 'A dev server with hot module replacement.', 'A build command bundles your code into static assets.', 'Ready to ship'],
+    ['A Python API framework', 'For building APIs with Python type hints.', 'Automatic interactive documentation.', 'Interactive API docs'],
+    ['Browser maps', 'For publishing maps on websites.', 'GPU-accelerated vector tile rendering.', 'Inside the browser'],
+    ['A command line client', 'Built for teams.', 'It brings pull requests, issues and files to your terminal.', 'Pull requests'],
+  ]
+  for (const [description, first, last, title] of examples) {
+    const source = { ...sparse, description, readme: first + '\n\n' + last }
+    const plan = direct(source)
+    valid(plan)
+    assert.equal(plan.scenes[3].headline, title)
+    assert.notEqual(direct({ ...source, readme: first + '\n\n## History\n' + last }).scenes[3].headline, title)
+    assert.notEqual(direct({ ...source, description: 'A school project.' }).scenes[3].headline, title)
+  }
+})
