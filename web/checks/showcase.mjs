@@ -39,10 +39,18 @@ export async function checkFilms(browser, origin) {
       }
       const closed = await player.elementHandle()
       await page.keyboard.press('Escape')
-      await page.locator('dialog video').waitFor({state:'detached'})
-      assert.ok(await closed.evaluate(v => !v.hasAttribute('src') && v.paused && v.networkState === v.NETWORK_EMPTY),
-        'Closed player still has an active source for ' + info[0])
-      await closed.dispose()
+      // Chrome finishes the media load algorithm after the dialog leaves the document.
+      try {
+        await page.waitForFunction(
+          v => !v.isConnected && !v.hasAttribute('src') && v.paused && v.networkState === v.NETWORK_EMPTY,
+          closed, { timeout: 3000 },
+        )
+      } catch (cause) {
+        const state = await closed.evaluate(v => [v.isConnected, v.getAttribute('src'), v.paused, v.networkState])
+        throw new Error('Closed player did not release ' + info[0] + ' ' + JSON.stringify(state), { cause })
+      } finally {
+        await closed.dispose()
+      }
     }
     assert.equal(clips.size, total)
     await page.getByRole('searchbox').fill('no film has this exact name')
