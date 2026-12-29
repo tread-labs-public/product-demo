@@ -4,6 +4,7 @@ import {
 } from 'mediabunny'
 import type { Film } from './model'
 import { drawFrame } from './motion'
+import { preparePawdex } from './pawdex-pets'
 import { loadTracks } from './audio'
 import { fps, mixedScenes, stereo, timelineFor } from './soundtrack'
 
@@ -81,6 +82,7 @@ export async function exportFilm(
   const [image] = await Promise.all([
     loadImage(film.image || film.source.screenshot, signal),
     interruptible(document.fonts.ready, signal),
+    !film.source.revision && film.source.fullName === 'Example/Pawdex' && interruptible(preparePawdex(), signal),
   ])
   let failure: EncoderError | undefined
 

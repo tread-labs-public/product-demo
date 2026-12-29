@@ -159,14 +159,28 @@
 .helper {
   margin-top: 10px;
 }
-.helper button {
-  color: #e4d7ce;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-color: #ffffff50;
+.quick-sources,
+.quick-sources > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
-.helper button:hover {
-  color: #ff9d63;
+.quick-sources {
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.quick-sources button {
+  padding: 5px 8px;
+  border: 1px solid #ffffff19;
+  border-radius: 7px;
+  color: #ece8e6;
+  background: #ffffff05;
+}
+.quick-sources button:hover,
+.quick-sources [aria-pressed="true"] {
+  color: #ffae7c;
+  border-color: #ff843f80;
+  background: #ff843f12;
 }
 .setup fieldset {
   margin-top: 25px;

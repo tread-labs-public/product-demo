@@ -538,10 +538,14 @@ function story(source: Source, focus: Set<string>, style: Style): Beat[] {
   return [hook, product, ...middle, ['See the source', link]]
 }
 
+export function requestedDuration(brief: string) {
+  const match = brief.match(/\b(\d{1,3}(?:\.\d+)?)[ -]?(?:s|secs?|seconds?)\b/i)
+  return match ? Math.min(26, Math.max(12, Math.round(Number(match[1]) * 10) / 10)) : undefined
+}
+
 function timings(base: number[], brief: string) {
-  const requested = brief.match(/\b(\d{1,3})[ -]?(?:s|secs?|seconds?)\b/i)
-  if (!requested) return base
-  const total = Math.min(26, Math.max(12, Number(requested[1])))
+  const total = requestedDuration(brief)
+  if (total === undefined) return base
   const times = [...base]
   // Redistribute in tenths so the edit hits its running time even at the scene limits.
   const delta = total * 10 - Math.round(times.reduce((sum, n) => sum + n, 0) * 10)
@@ -561,7 +565,7 @@ export function direct(source: Source, brief = '', style?: Style, styleBrief = '
   const direction = look === 'scratch' ? styleBrief.trim() : undefined
   const design = look === 'scratch' ? scratchDesign(styleBrief) : styles[look]
   const accent = cue.match(/#[a-f\d]{6}\b/i)?.[0] ?? design.accent
-  const focus = new Set(featureWords(cue.replace(/#[a-f\d]{6}\b|\b\d{1,3}[ -]?(?:s|secs?|seconds?)\b/gi, ' ')))
+  const focus = new Set(featureWords(cue.replace(/#[a-f\d]{6}\b|\b\d{1,3}(?:\.\d+)?[ -]?(?:s|secs?|seconds?)\b/gi, ' ')))
   const beats = story(source, focus, look)
   const seconds = timings(design.seconds, [cue, direction].join(' '))
   const scenes = kinds.map((kind, i) => ({ kind, headline: beats[i][0], caption: beats[i][1], seconds: seconds[i] }))

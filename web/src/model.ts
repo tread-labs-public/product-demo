@@ -22,6 +22,7 @@ export type Plan = {
   title: string
   style: Style
   styleBrief?: string
+  presetAccent?: string
   accent: string
   scenes: Scene[]
 }

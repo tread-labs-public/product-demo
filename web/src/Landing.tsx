@@ -3,12 +3,14 @@ import { ArrowRight, ArrowUpRight, Play } from 'lucide-react'
 import { Github, Header, Install, Modal, filmAsset, releaseOnClose, examples, repository } from './common'
 import './landing.css'
 
-type Selection = { key: string; title: string }
+type Selection = { key: string; title: string; style?: string }
+declare const __FEATURED_FILMS__: (Selection & { duration: string; style: string })[]
 const tutorial = { key: 'tutorial', title: 'Make your first film' }
 const trailer = { key: 'trailer', title: 'Product Demo' }
 
 export default function Landing() {
   const [film, select] = useState<Selection | null>(null)
+  const style = examples.find(look => look.name === film?.style)
   return (
     <>
       <Header />
@@ -48,17 +50,17 @@ export default function Landing() {
             <a className="show-all" href="/examples">View all films <ArrowRight size={16} /></a>
           </div>
           <div className="reel">
-            {examples.map((look) => (
+            {__FEATURED_FILMS__.map((look) => (
               <button key={look.key} onClick={() => select(look)}>
                 <div className="poster">
                   <img src={filmAsset(look.key, 'jpg')} loading="lazy" width="1280" height="720" alt="" />
                   <span>
                     <Play size={13} fill="currentColor" />
                   </span>
-                  <time>{look.length}</time>
+                  <time>{look.duration}</time>
                 </div>
                 <strong>
-                  {look.name}
+                  {look.style}
                   <ArrowUpRight size={15} />
                 </strong>
               </button>
@@ -92,9 +94,9 @@ export default function Landing() {
             )}
             <a
               className="pd-btn primary"
-              href={'/studio' + (examples.some((l) => l.key === film.key) ? '?style=' + film.key : '')}
+              href={'/studio' + (style ? '?style=' + style.key : '')}
             >
-              {examples.some((l) => l.key === film.key) ? 'Use this style' : 'Make a video'}{' '}
+              {style ? 'Use this style' : 'Make a video'}{' '}
               <ArrowRight size={15} />
             </a>
           </div>

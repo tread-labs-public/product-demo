@@ -25,7 +25,7 @@ A lift copies images and fonts from your app. The licences of those files still 
 
 ## Browser studio
 
-The separate application under `web/` uses Inter and IBM Plex Mono from the same sources listed above. The trailer, tutorial and four example films include sound effects and narration generated with the Lauren voice from ElevenLabs. The software licence does not cover the recordings in these films.
+The separate application under `web/` uses Inter and IBM Plex Mono from the same sources listed above. The Pawdex sample uses [Geist](https://github.com/vercel/geist-font), copyright 2024 The Geist Project Authors, under the [SIL Open Font License 1.1](web/public/OFL-Geist.txt). Its three pet portraits were generated with AI. The trailer, tutorial and four original example films include sound effects and narration generated with the Lauren voice from ElevenLabs. The software licence does not cover the recordings in these films.
 
 | Film | Music |
 | --- | --- |

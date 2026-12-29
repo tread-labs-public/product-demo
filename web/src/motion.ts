@@ -1,4 +1,5 @@
 import { drawDaytrip } from './daytrip-film'
+import { drawPawdex } from './pawdex-film'
 import type { Film, Style } from './model'
 import type { Context } from './motion-paint'
 import { blend, copy, halo, linear, ramp, seat, stroke, visibleAccent } from './motion-paint'
@@ -76,9 +77,9 @@ function air(c: Context, accent: string, style: Style, time: number, open: numbe
 }
 
 export function drawFrame(c: Context, film: Film, timeInSeconds: number, image?: HTMLImageElement) {
-  if (film.source.fullName === 'Example/Daytrip' && !film.image && !film.source.screenshot && !image &&
-    film.plan.style !== 'scratch') {
-    return drawDaytrip(c, film, Math.max(0, timeInSeconds))
+  if (!film.source.revision && !film.image && !film.source.screenshot && !image && film.plan.style !== 'scratch') {
+    if (film.source.fullName === 'Example/Pawdex') return drawPawdex(c, film, Math.max(0, timeInSeconds))
+    if (film.source.fullName === 'Example/Daytrip') return drawDaytrip(c, film, Math.max(0, timeInSeconds))
   }
   if (film.plan.style === 'scratch') return drawScratch(c, film, Math.max(0, timeInSeconds), image)
   const { style, scenes } = film.plan

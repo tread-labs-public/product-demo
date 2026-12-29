@@ -5,6 +5,7 @@ import { TrackError } from '../audio'
 import { fps } from '../soundtrack'
 import { startPreviewAudio } from './previewAudio'
 import { drawFrame } from '../motion'
+import { preparePawdex } from '../pawdex-pets'
 import s from './editor.module.css'
 
 export const sceneLabels = {
@@ -140,11 +141,21 @@ export default function Storyboard({ film, image, transport }: Props) {
   const screen = useRef<HTMLDivElement>(null)
   const strip = useRef<HTMLDivElement>(null)
   const [fontsReady, setFontsReady] = useState(false)
+  const [artError, setArtError] = useState('')
+  const needsPortraits = !film.source.revision && film.source.fullName === 'Example/Pawdex'
   const [full, setFull] = useState(false)
   const [fullError, setFullError] = useState(false)
 
   useEffect(() => {
-    void document.fonts.ready.then(() => setFontsReady(true))
+    let current = true
+    void Promise.all([document.fonts.ready, needsPortraits && preparePawdex()]).then(
+      () => { if (current) setFontsReady(true) },
+      error => { if (current) setArtError(error.message) },
+    )
+    return () => { current = false }
+  }, [needsPortraits])
+
+  useEffect(() => {
     const changed = () => setFull(document.fullscreenElement === screen.current)
     document.addEventListener('fullscreenchange', changed)
     return () => document.removeEventListener('fullscreenchange', changed)
@@ -201,6 +212,7 @@ export default function Storyboard({ film, image, transport }: Props) {
           {full ? <Minimize size={16} /> : <Maximize size={16} />}
         </button>}
       </div>
+      {artError && <p role="alert" className={s.reading}>{artError}</p>}
       {transport.audioError && <p className={s.reading} role="status">{transport.audioError}</p>}
     </div>
     <section className={s.tracks} aria-label="Storyboard">

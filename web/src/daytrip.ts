@@ -1,5 +1,5 @@
 import type { Film, Scene, Source, Style } from './model'
-import { direct } from './director.ts'
+import { direct, requestedDuration } from './director.ts'
 
 const script: [Scene['kind'], string, string, number][] = [
   ['hook', 'A day in Tokyo', 'Coffee. A temple. Sunset.', 2.8],
@@ -18,7 +18,7 @@ export function daytrip(style: Style, brief = '', styleBrief = ''): Film {
     ui: { title: 'Daytrip', actions: ['Tokyo in three stops', 'Optimize route'] },
   }
   const custom = style === 'scratch' ? direct(source, brief, style, styleBrief) : undefined
-  const timing = custom?.scenes ?? (/\b\d{1,3}[ -]?(?:s|secs?|seconds?)\b/i.test(brief) ? direct(source, brief, style).scenes : undefined)
+  const timing = custom?.scenes ?? (requestedDuration(brief) ? direct(source, brief, style).scenes : undefined)
   const scenes = script.map(([kind, headline, caption, seconds], i) => ({
     kind, headline, caption, seconds: timing?.[i].seconds ?? seconds,
   }))

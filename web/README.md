@@ -1,6 +1,6 @@
 # Product Demo Studio
 
-1. [Open the studio](https://product-demo.testnet.deployontread.com/studio). Try **Daytrip** to follow the tutorial. For your own project, enter a public GitHub repository as `owner/name` or paste its root URL, such as `https://github.com/vitejs/vite`.
+1. [Open the studio](https://product-demo.testnet.deployontread.com/studio). Try **Pawdex**, a fictional market for pet memecoins, or **Daytrip**, a Tokyo itinerary planner. Both samples work without a GitHub account. For your own project, enter a public GitHub repository as `owner/name` or paste its root URL, such as `https://github.com/vitejs/vite`.
 2. Choose a style or select **Start from scratch** and describe the colors, type and movement. The engine handles easing and transitions. The optional brief can name a documented feature, duration in seconds or hex color. Click **Create storyboard**.
 3. Review the wording and timing. Add music or a voiceover under **Audio** if you like. Click **Render film**.
 4. Click **Download** in the review player.

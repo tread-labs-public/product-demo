@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, ArrowUpRight, Check, Link2, Play, Search } from 'lucide-react'
-import { examples, filmAsset, releaseOnClose, Header, Modal } from './common'
+import { examples, filmAsset, galleryUrl, releaseOnClose, Header, Modal } from './common'
 import './examples.css'
 
 type Entry = {
@@ -11,12 +11,6 @@ type Entry = {
   style: string
   duration: string
   captions: boolean
-}
-
-function asset(film: Entry, extension: 'jpg' | 'mp4' | 'en.vtt') {
-  return film.key.startsWith('film-')
-    ? '/showcase/' + film.key + '.' + extension + '?v=1'
-    : filmAsset(film.key, extension)
 }
 
 function currentFilm() {
@@ -36,15 +30,15 @@ function Screening({ film, close }: { film: Entry; close: () => void }) {
   }
   return (
     <Modal label={film.project + ' · ' + film.title} close={close}>
-      <video ref={releaseOnClose} controls playsInline autoPlay src={asset(film, 'mp4')} poster={asset(film, 'jpg')}>
-        {film.captions && <track kind="captions" src={asset(film, 'en.vtt')} srcLang="en" label="English" />}
+      <video ref={releaseOnClose} controls playsInline autoPlay src={filmAsset(film.key, 'mp4')} poster={filmAsset(film.key, 'jpg')}>
+        {film.captions && <track kind="captions" src={filmAsset(film.key, 'en.vtt')} srcLang="en" label="English" />}
       </video>
       <div className="film-footer screening">
         <button onClick={share}>
           {copied === 'Copied' ? <Check size={15}/> : <Link2 size={15}/>}
           <span aria-live="polite">{copied || 'Copy link'}</span>
         </button>
-        <a href={asset(film, 'mp4')} target="_blank" rel="noreferrer" aria-label="Open MP4 in a new tab">
+        <a href={filmAsset(film.key, 'mp4')} target="_blank" rel="noreferrer" aria-label="Open MP4 in a new tab">
           MP4 <ArrowUpRight size={15} />
         </a>
         <a className="pd-btn primary" href={style ? '/studio?style=' + style.key : '/studio'}>
@@ -64,7 +58,7 @@ export default function Examples() {
   useEffect(() => {
     const sync = () => setSlug(currentFilm())
     window.addEventListener('popstate', sync)
-    fetch('/showcase/gallery.json?v=1')
+    fetch(galleryUrl)
       .then(response => {
         if (!response.ok) throw Error()
         return response.json()
@@ -116,7 +110,7 @@ export default function Examples() {
             <li key={f.slug}>
               <button onClick={() => open(f)} aria-label={'Play ' + f.project + ' · ' + f.title}>
                 <div className="gallery-frame">
-                  <img loading="lazy" width="1280" height="720" src={asset(f, 'jpg')} alt="" />
+                  <img loading="lazy" width="1280" height="720" src={filmAsset(f.key, 'jpg')} alt="" />
                   <span><Play size={14} fill="currentColor" /></span>
                   <time>{f.duration}</time>
                 </div>

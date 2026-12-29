@@ -3,8 +3,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 export const repository = 'https://github.com/tread-labs-public/product-demo'
 export const install = 'npm install -D @tread-labs/product-demo'
+declare const __MEDIA_RELEASE__: string
+export const galleryUrl = '/showcase/gallery.json?v=' + __MEDIA_RELEASE__
+
 export function filmAsset(name: string, extension: 'mp4' | 'jpg' | 'en.vtt') {
-  return '/films/' + name + '.' + extension + '?v=5'
+  const folder = name.startsWith('film-') ? '/showcase/' : '/films/'
+  return folder + name + '.' + extension + '?v=' + __MEDIA_RELEASE__
 }
 
 // A detached player can keep downloading and stall the next film until garbage collection.

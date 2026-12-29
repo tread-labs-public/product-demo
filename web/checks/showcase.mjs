@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { checkFeatured } from './featured.mjs'
 
 export async function checkFilms(browser, origin) {
   const page = await browser.newPage({ viewport: { width: 393, height: 852 } })
@@ -9,6 +10,7 @@ export async function checkFilms(browser, origin) {
     if (req.url().includes('/api/source?')) errors.push('Sample sent to GitHub')
   })
   try {
+    await checkFeatured(page, origin)
     await page.goto(origin + '/examples')
     const list = page.locator('.gallery-grid button')
     await list.first().waitFor()

@@ -19,6 +19,8 @@ import Player from './bench/Player'
 import StyleBrief from './StyleBrief'
 import { direct, review } from './director'
 import { daytrip } from './daytrip'
+import { pawdex } from './pawdex'
+import { preparePawdex } from './pawdex-pets'
 import { repositoryName, sourceForFilm } from './repository'
 import {
   clearOwner,
@@ -37,16 +39,22 @@ import './studio.css'
 
 type Session = { user: { login: string } | null; configured: boolean }
 
+const samples = [
+  { name: 'Pawdex', make: pawdex, color: '#66ff99', description: 'A fictional market for pet memecoins.' },
+  { name: 'Daytrip', make: daytrip, color: '#ff935f', description: 'A day planner for Tokyo.' },
+]
+type Sample = (typeof samples)[number]
+
 const saveWarning = 'The browser could not save your latest changes. Download the film before leaving.'
 const selected = new URLSearchParams(location.search).get('style')
 const initialStyle = looks.find((l) => l.key === selected)?.key ?? 'launch'
 
 function NewFilm({ session, create }: { session?: Session; create: (film: Film) => void }) {
   const [name, setName] = useState('')
-  const [sample, setSample] = useState(false)
-  function chooseRepository(repo: string, isSample = false) {
+  const [sample, setSample] = useState<Sample>()
+  function chooseRepository(repo: string, selectedSample?: Sample) {
     setName(repo)
-    setSample(isSample)
+    setSample(selectedSample)
     setError('')
   }
   const [brief, setBrief] = useState('')
@@ -76,12 +84,8 @@ function NewFilm({ session, create }: { session?: Session; create: (film: Film) 
       setError('Describe your style first.')
       return
     }
-    if (sample) {
-      create(daytrip(style, brief, styleBrief))
-      return
-    }
     const repo = repositoryName(name)
-    if (!repo) {
+    if (!sample && !repo) {
       setError('Enter a public repository as owner/name or paste its GitHub link.')
       return
     }
@@ -90,6 +94,11 @@ function NewFilm({ session, create }: { session?: Session; create: (film: Film) 
     setError('')
     setBusy(true)
     try {
+      if (sample) {
+        if (sample.make === pawdex && style !== 'scratch') await preparePawdex()
+        if (!controller.signal.aborted) create(sample.make(style, brief, styleBrief))
+        return
+      }
       const source = sourceForFilm(await request<Source>('source?repo=' + encodeURIComponent(repo), {
         signal: controller.signal,
       }))
@@ -106,7 +115,7 @@ function NewFilm({ session, create }: { session?: Session; create: (film: Film) 
       <div className="setup-head">
         <div>
           <h1>New film</h1>
-          <p>Use a public GitHub repository or try the Daytrip sample.</p>
+          <p>Start with a public GitHub repository or a sample app.</p>
         </div>
         {session?.configured && !user && (
           <a className="pd-btn" href="/api/github/login">
@@ -150,20 +159,26 @@ function NewFilm({ session, create }: { session?: Session; create: (film: Film) 
               disabled={busy}
             />
           </div>
-          <p className="helper">
-            Try{' '}
-            <button type="button" disabled={busy} onClick={() => chooseRepository('Example/Daytrip', true)}>
-              Daytrip
-            </button>{' '}
-            (sample),{' '}
-            <button type="button" disabled={busy} onClick={() => chooseRepository(repository.split('github.com/')[1])}>
-              Product Demo
-            </button>{' '}
-            or{' '}
-            <button type="button" disabled={busy} onClick={() => chooseRepository('vitejs/vite')}>
-              Vite
-            </button>
-          </p>
+          <div className="helper quick-sources">
+            <div role="group" aria-label="Sample apps">
+              Samples
+              {samples.map(app => (
+                <button key={app.name} type="button" disabled={busy} aria-pressed={sample === app}
+                  onClick={() => chooseRepository('Example/' + app.name, app)}>
+                  {app.name}
+                </button>
+              ))}
+            </div>
+            <div role="group" aria-label="Public GitHub repositories">
+              GitHub
+              <button type="button" disabled={busy} onClick={() => chooseRepository(repository.split('github.com/')[1])}>
+                Product Demo
+              </button>
+              <button type="button" disabled={busy} onClick={() => chooseRepository('vitejs/vite')}>
+                Vite
+              </button>
+            </div>
+          </div>
           {repoError && <p role="alert">{repoError}</p>}
         </div>
         <div>
@@ -177,12 +192,12 @@ function NewFilm({ session, create }: { session?: Session; create: (film: Film) 
             onChange={(e) => setBrief(e.target.value)}
             rows={2}
             maxLength={500}
-            placeholder="Show route planning in 15 seconds"
+            placeholder={sample ? '15 seconds in ' + sample.color : 'Show a feature in 15 seconds'}
             disabled={busy}
             aria-describedby="brief-hint"
           />
           <p className="helper" id="brief-hint">
-            {sample ? 'Daytrip has a fixed story. Try a duration or a hex color.' : 'Name a documented feature. Choose 12–26 seconds and a hex color.'}
+            {sample ? 'Choose 12–26 seconds or a hex color. Edit the story in the next step.' : 'Name a documented feature. Choose 12–26 seconds and a hex color.'}
           </p>
         </div>
       </div>
@@ -197,8 +212,8 @@ function NewFilm({ session, create }: { session?: Session; create: (film: Film) 
       )}
       <div className="go">
         <p>
-          Reads public documentation, file names, interface text and screenshots. Your code never runs on our
-          server.
+          {sample ? sample.description + ' No GitHub account needed.'
+            : 'Reads public documentation, file names, interface text and screenshots. Your code never runs on our server.'}
         </p>
         {busy && (
           <button type="button" className="pd-btn" onClick={() => active.current?.abort()}>
@@ -208,7 +223,7 @@ function NewFilm({ session, create }: { session?: Session; create: (film: Film) 
         <button type="submit" className="pd-btn primary" disabled={busy}>
           {busy ? (
             <>
-              <LoaderCircle className="spin" size={17} /> Reading repo…
+              <LoaderCircle className="spin" size={17} /> {sample ? 'Loading sample…' : 'Reading repo…'}
             </>
           ) : (
             <>

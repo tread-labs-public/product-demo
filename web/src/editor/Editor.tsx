@@ -23,7 +23,9 @@ type Props = {
   onBack: () => void
 }
 type Snapshot = { film: Film; scene: number }
-const colors = ['#ff935f', '#ecb488', '#86cf4c', '#66d8f5', '#a796ff', '#ff91c3']
+const palette = ['#ff935f', '#ecb488', '#86cf4c', '#66d8f5', '#a796ff', '#ff91c3']
+
+const pawdexPalette = palette.map(color => color === '#86cf4c' ? '#66ff99' : color)
 
 function useImage(url?: string) {
   const [value, setValue] = useState<{ url: string; image?: HTMLImageElement }>()
@@ -83,6 +85,7 @@ function Prompt({ film, close }: { film: Film; close: () => void }) {
 export default function Editor({ project, reviewFrame, onChange, onRender, onBack, active = true }: Props) {
   const { film } = project
   const { plan, source } = film
+  const colors = source.fullName === 'Example/Pawdex' && !source.revision ? pawdexPalette : palette
   const suggestions = [source.ui?.title, ...(source.ui?.actions ?? [])]
     .filter((label): label is string => !!label && label.length <= 42)
   const transport = useTransport(film, active)
@@ -135,7 +138,11 @@ export default function Editor({ project, reviewFrame, onChange, onRender, onBac
   }
   function chooseStyle(style: Style) {
     if (style !== plan.style) {
-      update(style === 'scratch' ? { style, accent: scratchAccent(plan.styleBrief ?? '') } : { style })
+      if (style === 'scratch') {
+        update({ style, presetAccent: plan.accent, accent: plan.styleBrief ? scratchAccent(plan.styleBrief) : plan.accent })
+      } else {
+        update({ style, accent: plan.presetAccent ?? plan.accent, presetAccent: undefined })
+      }
     }
   }
 
@@ -223,7 +230,7 @@ export default function Editor({ project, reviewFrame, onChange, onRender, onBac
         {failed && <p>Remove or replace the unreadable screenshot.</p>}
       </div>
     </div>}
-    {!url && source.fullName !== 'Example/Daytrip' && <div className={s.sourceHint}>
+    {!url && (source.revision || !['Example/Daytrip', 'Example/Pawdex'].includes(source.fullName)) && <div className={s.sourceHint}>
       <span>No screenshot found. The preview uses repository details.</span>
       <button type="button" disabled={loading} onClick={() => input.current?.click()}>
         <ImagePlus size={15} /> Choose screenshot
