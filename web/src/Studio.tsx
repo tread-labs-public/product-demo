@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   ArrowRight,
-  Check,
   ChevronDown,
   Clapperboard,
   Film as FilmIcon,
@@ -14,6 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import { Github, Header, Modal, looks, message, repository, request } from './common'
+import FilmStyle from './FilmStyle'
 import Editor from './editor/Editor'
 import Player from './bench/Player'
 import { direct, review } from './director'
@@ -185,27 +185,7 @@ function NewFilm({ session, create }: { session?: Session; create: (film: Film) 
           />
         </div>
       </div>
-      <fieldset disabled={busy}>
-        <legend>Film style</legend>
-        <div className="looks">
-          {looks.map((l) => (
-            <label key={l.key}>
-              <input
-                type="radio"
-                name="filmStyle"
-                value={l.key}
-                checked={style === l.key}
-                onChange={() => setStyle(l.key)}
-              />
-              <img src={'/films/' + l.key + '.jpg'} alt="" />
-              <span>
-                {l.name}
-                {style === l.key && <Check size={15} />}
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <FilmStyle value={style} onChange={setStyle} disabled={busy} />
       {error && (
         <div className="notice" role="alert">
           {error}

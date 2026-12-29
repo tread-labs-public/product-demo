@@ -1,0 +1,59 @@
+WEBVTT
+
+00:00:00.450 --> 00:00:04.550
+Let’s make your first film with
+Product Demo’s sample app.
+
+00:00:05.197 --> 00:00:11.210
+You’ll need Node 20.14 or later,
+Chrome, FFmpeg and ffprobe.
+
+00:00:11.933 --> 00:00:16.150
+Open a terminal in your app’s
+folder. Install Product Demo first.
+
+00:00:16.716 --> 00:00:19.850
+Otherwise, npx may fetch
+a different package.
+
+00:00:20.600 --> 00:00:24.100
+Run init and choose the Pro Max style.
+
+00:00:24.765 --> 00:00:29.050
+The new folder contains a working
+planner and three configuration files.
+
+00:00:29.800 --> 00:00:34.800
+Run capture. Product Demo follows
+the steps in capture.json.
+
+00:00:35.550 --> 00:00:40.500
+It saves the screen, clicks Plan
+my week, then saves the result.
+
+00:00:41.200 --> 00:00:44.100
+Look for both screens
+in the lifts folder.
+
+00:00:44.837 --> 00:00:48.700 line:0
+Now run stills. You’ll get one image for each shot.
+
+00:00:49.400 --> 00:00:52.950 line:0
+Check the button label. Can you read the schedule?
+
+00:00:53.800 --> 00:00:58.400
+Happy with the framing? Run
+render. Give it a few minutes.
+
+00:00:59.220 --> 00:01:02.730
+Open film.mp4 inside the out folder.
+
+00:01:03.600 --> 00:01:08.200
+Watch how the camera follows that
+click into the new schedule.
+
+00:01:09.350 --> 00:01:12.834 line:0
+Here are all five commands. Pause here to copy them,
+
+00:01:12.834 --> 00:01:16.450 line:0
+then run each one from the same folder.

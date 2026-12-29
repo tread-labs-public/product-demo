@@ -1,6 +1,9 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Maximize, Minimize, Pause, Play, RotateCcw, SkipBack, SkipForward } from 'lucide-react'
-import type { Film, Scene } from '../model'
+import type { Film } from '../model'
+import { TrackError } from '../audio'
+import { fps } from '../soundtrack'
+import { startPreviewAudio } from './previewAudio'
 import { drawFrame } from '../motion'
 import s from './editor.module.css'
 
@@ -16,10 +19,12 @@ function clock(t: number) {
   return '0:' + t.toFixed(1).padStart(4, '0')
 }
 
-export function useTransport(scenes: Scene[]) {
+export function useTransport(film: Film, active = true) {
+  const { scenes } = film.plan
   const [cursor, setCursor] = useState<number | { scene: number }>({ scene: 0 })
-  const [start, setStart] = useState<number | null>(null)
-  const playing = start !== null
+  const [playing, setPlaying] = useState(false)
+  const [audioError, setAudioError] = useState('')
+  const playback = useRef<AbortController | null>(null)
   let duration = 0
   const offsets = scenes.map(({ seconds }) => {
     const offset = duration
@@ -30,51 +35,74 @@ export function useTransport(scenes: Scene[]) {
   const current = typeof cursor === 'number' ? offsets.findLastIndex(t => time >= t) : cursor.scene
   // A selected scene shows the words at rest. Play starts from its entrance.
   const still = (index: number) => offsets[index] + scenes[index].seconds * 0.55
-  const frame = typeof cursor === 'number' ? Math.min(time, duration - 1 / 30) : still(current)
+  const frame = typeof cursor === 'number' ? Math.min(time, duration - 1 / fps) : still(current)
 
+  function pause() {
+    playback.current?.abort()
+    playback.current = null
+    setPlaying(false)
+  }
   function seek(position: number) {
-    setStart(null)
+    pause()
     setCursor(position)
   }
   function select(index: number) {
     if (index < 0 || index >= scenes.length) return
-    setStart(null)
+    pause()
     setCursor({ scene: index })
   }
   function toggle() {
-    if (playing) setStart(null)
-    else setStart(time >= duration ? 0 : time)
-  }
+    if (playback.current) return pause()
+    if (!active || document.hidden) return
 
-  useEffect(() => {
-    if (start === null) return
-    const origin = performance.now()
-    let animation = 0
-    let last = -1
-    function tick(now: number) {
-      const elapsed = Math.max(0, (now - origin) / 1000) + (start ?? 0)
-      const index = Math.floor(elapsed * 30)
-      if (elapsed >= duration) {
-        setCursor(duration)
-        setStart(null)
-        return
+    const start = time >= duration ? 0 : time
+    const job = new AbortController()
+    const { signal } = job
+    playback.current = job
+    setPlaying(true)
+    setCursor(start)
+    setAudioError('')
+    document.addEventListener('visibilitychange', () => { if (document.hidden) pause() }, { signal })
+    window.addEventListener('pagehide', pause, { signal })
+
+    function animate(elapsed: () => number | null) {
+      if (signal.aborted) return
+      let animation = 0
+      let last = -1
+      function tick() {
+        if (signal.aborted) return
+        const seconds = elapsed()
+        if (seconds === null || document.hidden) return pause()
+        const position = start + seconds
+        if (position >= duration) return seek(duration)
+        const index = Math.floor(position * fps)
+        if (index !== last) setCursor(index / fps)
+        last = index
+        animation = requestAnimationFrame(tick)
       }
-      if (index !== last) setCursor(index / 30)
-      last = index
+      signal.addEventListener('abort', () => cancelAnimationFrame(animation), { once: true })
       animation = requestAnimationFrame(tick)
     }
-    function pauseHidden() {
-      if (document.hidden) setStart(null)
-    }
-    animation = requestAnimationFrame(tick)
-    document.addEventListener('visibilitychange', pauseHidden)
-    return () => {
-      cancelAnimationFrame(animation)
-      document.removeEventListener('visibilitychange', pauseHidden)
-    }
-  }, [start, duration])
 
-  return { playing, time, duration, current, frame, offsets, still, seek, select, toggle }
+    void startPreviewAudio(film, start, signal).then(animate, error => {
+      if (signal.aborted) return
+      setAudioError(error instanceof TrackError ? error.message
+        : 'Preview audio is unavailable. Try desktop Chrome or render to check the mix.')
+      const origin = performance.now()
+      animate(() => (performance.now() - origin) / 1000)
+    })
+  }
+
+  useLayoutEffect(() => {
+    setPlaying(false)
+    setAudioError('')
+    return () => {
+      playback.current?.abort()
+      playback.current = null
+    }
+  }, [film, active])
+
+  return { playing, audioError, time, duration, current, frame, offsets, still, seek, select, toggle }
 }
 
 type FrameProps = {
@@ -173,6 +201,7 @@ export default function Storyboard({ film, image, transport }: Props) {
           {full ? <Minimize size={16} /> : <Maximize size={16} />}
         </button>}
       </div>
+      {transport.audioError && <p className={s.reading} role="status">{transport.audioError}</p>}
     </div>
     <section className={s.tracks} aria-label="Storyboard">
       <div className={s.row}>

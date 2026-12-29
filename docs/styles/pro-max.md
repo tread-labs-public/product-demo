@@ -4,8 +4,13 @@ A calm, dark film about one problem and its answer. It shows whole screens of yo
 
 Use it when your screens tell the story and you have a number, or a short list of steps, to end on. Use the `launch` style when you want to set each card, cut and light yourself.
 
-```sh
-product-demo init my-film --style pro-max
+Run these commands where you [installed Product Demo](../../README.md#quick-start). The example needs a new or empty `pro-max-film` folder.
+
+```bash
+npx product-demo init pro-max-film --style pro-max
+npx product-demo capture pro-max-film
+npx product-demo stills pro-max-film
+npx product-demo render pro-max-film
 ```
 
 - [What to capture](#what-to-capture)
@@ -81,7 +86,7 @@ You write what each step means. The style sets the timing, the camera, the type 
 | `steps` | 1 to 5 [steps](#steps) |
 | `proof` | The [proof](#proof) |
 | `close` | Two lines, 1 to 22 characters each. Name the payoff. |
-| `soundtrack` | Optional. The song the film is cut to. `product-demo song` writes it. See [music.md](../music.md#soundtrack). |
+| `soundtrack` | Optional. The song the film is cut to. `npx product-demo song` writes it. See [music.md](../music.md#soundtrack). |
 | `id` | Optional. Letters, digits, `_` and `-`. |
 | `brief` | Optional. A note to yourself. The film does not show it. |
 | `lifts` | Optional. The folder of the lifts inside the project. `"lifts"` if you leave it out. |
@@ -171,4 +176,4 @@ These are warnings. They do not stop a render.
 | `PRO_MAX_CONTROL_SIZE` | The text of the pressed part is small on a phone. Name a smaller part around the button. |
 | `PRO_MAX_WIDE` | The part is so large that the camera backs away. Name a smaller part. |
 
-`product-demo lint` can also show the codes every style shares: `BRAND_SCHEMA`, `BRAND_LOGO`, `LIFTS_MISSING` and `STYLE_UNKNOWN`.
+`npx product-demo lint pro-max-film` also checks for `BRAND_SCHEMA`, `BRAND_LOGO`, `LIFTS_MISSING` and `STYLE_UNKNOWN` errors.

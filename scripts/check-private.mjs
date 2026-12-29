@@ -14,6 +14,8 @@ const WORDS_FILE = '.private-words';
 // Exact text only: anything else on the same line is still checked.
 const ALLOWED = ['https://product-demo.testnet.deployontread.com/', 'web/tread.json', 'web/.treadignore', 'Copyright (c) 2026 Tread Labs', 'github.com/tread-labs-public/product-demo', '@tread-labs/product-demo'];
 
+const PREVIEW_LABELS = ['>BTC / USD</text>', '>1 BTC</text>'];
+
 const IMAGE_SUFFIX = /\.(png|jpe?g|webp|gif|svg|avif|css|m?js|json|html|mp4)$/i;
 const SAFE_EMAIL = /^git@github\.com$|@([\w-]+\.)*(example\.(com|org|net)|[\w-]+\.(test|invalid|example))$/i;
 const mixed = (s) => /[a-z]/.test(s) && /[A-Z]/.test(s) && /\d/.test(s);
@@ -68,7 +70,9 @@ export function checkFile(root, file, words) {
   const utf16 = { fffe: 'utf-16le', feff: 'utf-16be' }[bytes.subarray(0, 2).toString('hex')];
   const binary = !utf16 && bytes.subarray(0, 8000).includes(0);
   const text = utf16 ? new TextDecoder(utf16).decode(bytes) : bytes.toString(binary ? 'latin1' : 'utf8');
-  const hits = scan(text, { words, binary });
+  const artwork = file === 'web/src/StyleArtwork.tsx' || file === 'scripts/check-private.mjs';
+  const input = artwork && !binary ? PREVIEW_LABELS.reduce((s, label) => s.replaceAll(label, ' '), text) : text;
+  const hits = scan(input, { words, binary });
   for (const h of scan(file, { words })) hits.push({ ...h, line: 0, rule: `${h.rule} in the file name` });
   if (SECRET_FILE.test(file)) hits.push({ rule: 'a file that usually holds secrets', line: 0, shown: 'whole file' });
   return { binary, hits };

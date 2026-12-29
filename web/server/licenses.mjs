@@ -1,5 +1,15 @@
 import { readFile, writeFile } from 'node:fs/promises'
-const notices = []
+const notices = [`Film credits
+
+Narration generated with Lauren from ElevenLabs.
+The software licence does not cover the recordings in these films.
+
+Product Demo — “I Wanna Kno” by 2 Mello
+Make your first film — “Soft Drum and Bass” by penguinmusic
+Launch · Rove — “Ultra Speed” by musinova
+Pro Max · Rondo — “Wandering Stars” by musinova
+Signal · Crowdwave — “Beyond the Signal” by penguinmusic
+Pixel Ember · Hopkit — “Cyber Breaks” by musinova`]
 for (const pkg of ['react', 'react-dom', 'scheduler', 'mediabunny', 'lucide-react']) {
   const path = 'node_modules/' + pkg
   const info = JSON.parse(await readFile(path + '/package.json', 'utf8'))

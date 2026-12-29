@@ -64,7 +64,7 @@
 .title:hover input, .title input:focus { border-color: var(--wn-rule); background: var(--wn-deck); }
 .title:focus-within svg { visibility: hidden; }
 
-.editor :is(.icon, .play, .back, .secondary, .main), .styles button {
+.editor :is(.icon, .play, .back, .secondary, .main) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -87,7 +87,7 @@
   border-color: transparent;
   box-shadow: none;
 }
-.editor :is(.icon, .secondary, .back, .styles button[aria-pressed="false"]):enabled:hover {
+.editor :is(.icon, .secondary, .back):enabled:hover {
   color: var(--wn-bone);
   border-color: #ffffff36;
   background-color: #28282a;
@@ -287,15 +287,15 @@
 .timing { gap: 14px; }
 .timing input { flex: 1; height: 24px; cursor: ew-resize; accent-color: var(--wn-spark); }
 .timing span { min-width: 32px; text-align: right; }
-.styles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
-.styles button {
-  justify-content: flex-start;
-  padding-inline: 12px;
-  background: #0d0d0e;
-  color: var(--wn-fog);
-  font-size: 12px;
-}
-.styles button[aria-pressed="true"] { border-color: #ff843f9c; background: #2a1a0f; color: #ffbd94; }
+.styles fieldset { min-width: 0; padding: 0; border: 0; margin: 0; }
+.styles legend { padding: 0; margin-bottom: 10px; font-size: 15px; font-weight: 590; letter-spacing: -.02em; }
+.styles :global(.looks) { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+.styles :global(.style-art) { height: 56px; }
+.styles :global(.style-name) { font-size: 12px; padding: 7px 9px; gap: 2px; }
+.styles :global(.style-name) input { width: 12px; height: 12px; }
+.styles :global(.style-description), .styles :global(.style-length) { display: none; }
+.styles button:global(.style-eye) { width: 29px; height: 29px; background-color: #07080999; }
+.styles button:global(.style-eye):hover { background-color: #393939; }
 .swatches { gap: 2px; }
 .swatches button, .custom {
   position: relative;
@@ -396,7 +396,7 @@
   .clock span { display: none; }
   .group { padding: 14px 12px; }
   .swatches { gap: 0; }
-  .styles button { padding-inline: 7px; }
+
   .editor .main { padding-inline: 10px; }
 }
 @media (max-height: 790px) {

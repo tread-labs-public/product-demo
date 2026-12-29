@@ -106,12 +106,18 @@ Both work with `draft` too, and with a song.
 
 **This sends your lines to ElevenLabs.** It is the only part of Product Demo that sends anything to another company. It sends the text, the voice and the model, and nothing from your app or your film.
 
-1. Write `voice.json` in the project, with one line for each scene, in the order of the table above:
+1. Write one line per scene in the order shown above. The default `launch` example needs five lines. The Pro Max example needs seven. Save this script as `my-film/voice.json` and replace the placeholder with your voice ID.
 
    ```json
    {
      "voice": "<the ID of a voice in your account>",
-     "lines": ["Six loose ends.", "Not one has a day.", "Pull one string."]
+     "lines": [
+       "Six tasks to plan.",
+       "Click Plan my week.",
+       "Each task finds a day.",
+       "Twenty-four hours planned.",
+       "Try Tasklorn."
+     ]
    }
    ```
 
@@ -120,10 +126,10 @@ Both work with `draft` too, and with a song.
 2. Put your key in the environment. Do not write it in a project file.
 
    ```bash
-   export ELEVENLABS_API_KEY=<your key>
+   export ELEVENLABS_API_KEY='<your key>'
    ```
 
-3. Record, listen, and render:
+3. Record the lines and listen to them before you render.
 
    ```bash
    npx product-demo voice my-film

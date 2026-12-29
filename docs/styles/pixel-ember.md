@@ -4,11 +4,13 @@ A short film about one press. A symbol builds out of glowing pixels. It opens yo
 
 Use it when one click, tap or switch says it all: a list folds away, a clock becomes a check, a rainy day moves. If your idea needs two presses, use another style.
 
+Run these commands where you [installed Product Demo](../../README.md#quick-start). The example needs a new or empty `pixel-ember-film` folder.
+
 ```bash
-product-demo init my-film --style pixel-ember
-product-demo capture my-film
-product-demo stills my-film
-product-demo render my-film
+npx product-demo init pixel-ember-film --style pixel-ember
+npx product-demo capture pixel-ember-film
+npx product-demo stills pixel-ember-film
+npx product-demo render pixel-ember-film
 ```
 
 - [What happens when](#what-happens-when)
@@ -87,7 +89,7 @@ The other steps and locators are in [capture.md](../capture.md).
 | `after` | Yes | The lift of the screen after the press. It cannot be the same lift as `before`. |
 | `result` | Yes | The part of `after` that shows the change |
 | `payoff` | Yes | The closing line, under your logo |
-| `soundtrack` | No | The song the film is cut to. `product-demo song` writes it. See [music.md](../music.md#soundtrack). |
+| `soundtrack` | No | The song the film is cut to. `npx product-demo song` writes it. See [music.md](../music.md#soundtrack). |
 | `lifts` | No | The folder of lifts. The default is `"lifts"`. |
 | `id`, `brief` | No | A name (letters, digits, `_`, `-`) and a note to yourself. They do not change the film. |
 

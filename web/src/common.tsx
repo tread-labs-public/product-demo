@@ -3,11 +3,15 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 export const repository = 'https://github.com/tread-labs-public/product-demo'
 export const install = 'npm install -D @tread-labs/product-demo'
+export function filmAsset(name: string, extension: 'mp4' | 'jpg' | 'en.vtt') {
+  return '/films/' + name + '.' + extension + '?v=2'
+}
+
 export const looks = [
-  { key: 'launch', name: 'Launch', length: '0:17', title: 'Plan the week' },
-  { key: 'pro-max', name: 'Pro Max', length: '0:21', title: 'Six loose ends' },
-  { key: 'signal', name: 'Signal', length: '0:30', title: 'Find your groove' },
-  { key: 'pixel-ember', name: 'Pixel Ember', length: '0:12', title: 'Rain on Friday' },
+  { key: 'launch', name: 'Launch', length: '0:22', title: 'Rove · The river loop' },
+  { key: 'pro-max', name: 'Pro Max', length: '0:23', title: 'Rondo · Four seats together' },
+  { key: 'signal', name: 'Signal', length: '0:30', title: 'Crowdwave · Where do we play next?' },
+  { key: 'pixel-ember', name: 'Pixel Ember', length: '0:12', title: 'Hopkit · Make Mochi jump' },
 ] as const
 
 export function Github({ size = 18 }: { size?: number }) {

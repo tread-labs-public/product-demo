@@ -4,11 +4,13 @@ A story about two things that make a third. Two inputs from your app join into a
 
 Use it when your product combines two sources and learns something from them: two people and a shared week, sales and stock, a brief and a budget. If your feature is one press with one result, use another style.
 
+Run these commands where you [installed Product Demo](../../README.md#quick-start). The example needs a new or empty `signal-film` folder.
+
 ```bash
-product-demo init my-film --style signal
-product-demo capture my-film
-product-demo stills my-film
-product-demo render my-film
+npx product-demo init signal-film --style signal
+npx product-demo capture signal-film
+npx product-demo stills signal-film
+npx product-demo render signal-film
 ```
 
 - [What happens when](#what-happens-when)
@@ -142,7 +144,7 @@ Limits are in characters, spaces included. Where a key takes a list of lines, ea
 | `edit` | Yes | 20, 20 | The line beside the instruction |
 | `status` | Yes | 24 | The words by the check, such as `"Saved"` |
 | `close` | Yes | 20, 20 | Two halves of the closing line. The badges and the symbol land between them. |
-| `soundtrack` | No | | The song the film is cut to. `product-demo song` writes it. See [music.md](../music.md#soundtrack). |
+| `soundtrack` | No | | The song the film is cut to. `npx product-demo song` writes it. See [music.md](../music.md#soundtrack). |
 | `lifts` | No | | The folder of lifts. The default is `"lifts"`. |
 | `id`, `brief` | No | | A name (letters, digits, `_`, `-`) and a note to yourself. They do not change the film. |
 

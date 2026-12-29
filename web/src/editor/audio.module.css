@@ -1,0 +1,14 @@
+.pair, .stack, .track {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pair .track button { gap: 6px; padding-inline: 8px; font-size: 12px; }
+.track button span { min-width: 0; }
+.track small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.help { color: var(--wn-fog); font-size: 12px; }
+@container (min-width: 611px) and (max-width: 850px) {
+  .audio { grid-column: 1 / -1; }
+  .stack { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}

@@ -25,6 +25,15 @@ A lift copies images and fonts from your app. The licences of those files still 
 
 ## Browser studio
 
-The separate application under `web/` uses Inter and IBM Plex Mono from the same sources listed above. Its examples are silent copies of films made with the bundled example project. The two walkthroughs use original visuals and sound effects.
+The separate application under `web/` uses Inter and IBM Plex Mono from the same sources listed above. The trailer, tutorial and four example films include sound effects and narration generated with the Lauren voice from ElevenLabs. The software licence does not cover the recordings in these films.
+
+| Film | Music |
+| --- | --- |
+| Product Demo | “I Wanna Kno” by 2 Mello |
+| Make your first film | “Soft Drum and Bass” by penguinmusic |
+| Launch · Rove | “Ultra Speed” by musinova |
+| Pro Max · Rondo | “Wandering Stars” by musinova |
+| Signal · Crowdwave | “Beyond the Signal” by penguinmusic |
+| Pixel Ember · Hopkit | “Cyber Breaks” by musinova |
 
 The web build includes React, React DOM and Scheduler (MIT), Lucide (ISC and MIT) and Mediabunny (Mozilla Public License 2.0). The lockfile pins the versions. The built site serves their notices and source links at `/licenses.txt`.

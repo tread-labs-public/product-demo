@@ -24,4 +24,12 @@ export type Plan = {
   accent: string
   scenes: Scene[]
 }
-export type Film = { plan: Plan; source: Source; image?: string }
+// Interleaved stereo, 16-bit samples at 48 kHz. Keep the clipped audio with its owning draft.
+export type LocalTrack = { name: string; pcm: Blob; volume: number }
+export type Film = {
+  plan: Plan
+  source: Source
+  image?: string
+  music?: LocalTrack
+  voiceover?: LocalTrack
+}

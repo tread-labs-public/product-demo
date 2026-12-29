@@ -1,8 +1,10 @@
 # Product Demo
 
-[Open the studio](https://product-demo.testnet.deployontread.com/) · [Watch the demo](https://product-demo.testnet.deployontread.com/films/trailer.mp4) · [Follow the tutorial](https://product-demo.testnet.deployontread.com/films/tutorial.mp4)
+[Open the studio](https://product-demo.testnet.deployontread.com/studio) · [Watch the demo](https://product-demo.testnet.deployontread.com/films/trailer.mp4) · [Follow the tutorial](https://product-demo.testnet.deployontread.com/films/tutorial.mp4)
 
-Paste a public GitHub link into the [browser studio](web/README.md) to make a storyboard. The studio reads the project description, file names, interface text and available screenshots. It never runs the repository. Edit the scenes, add your own screenshot and export a film in your browser. Drafts and comments stay on this device.
+Enter a public GitHub repository as `owner/name` or paste its root URL, such as `https://github.com/vitejs/vite`. Choose a style and click **Create storyboard**. Edit the scenes and add a screenshot, music or voiceover. Press **Play** to check the mix, then click **Render film**. In the review player, click **Download**.
+
+The [browser studio](web/README.md) reads the project description, file names, interface text and available screenshots. It never runs the repository. Drafts and comments stay in this browser.
 
 [![Product Demo Studio with five storyboard scenes and controls for the headline, timing and color](.github/assets/editor.png)](https://product-demo.testnet.deployontread.com/studio)
 
@@ -84,7 +86,7 @@ The local package does not read your source. It copies the screens of your runni
 | `song.json`, `music/`, `film.before-song.json` | The song's measurements, the song, and your film before its cuts moved. Made by `song`, if you use it. |
 | `out/` | The pictures and videos. Made by `stills`, `draft` and `render`. |
 
-`init` also writes a `.gitignore`, so generated files and a saved login (`auth.json`) stay out of git.
+`init` writes a `.gitignore` that covers your saved login (`auth.json`), captures (`lifts/`, `lifts.tmp/`, `lifts.old/`) and exports (`out/`). To keep voice files, music and the backup edit out of Git, add `voice.json`, `voice/`, `music/`, `song.json` and `film.before-song.json` yourself. Include any original audio files you keep in the project.
 
 ## Commands
 

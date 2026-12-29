@@ -1,6 +1,13 @@
 # Product Demo Studio
 
-Make a film from a public GitHub repository in a browser. For a recording of your running app, use the [local package](../README.md#film-your-own-app).
+1. [Open the studio](https://product-demo.testnet.deployontread.com/studio). Enter a public GitHub repository as `owner/name` or paste its root URL, such as `https://github.com/vitejs/vite`.
+2. Choose a style. The optional brief can name a feature, duration in seconds or hex color. Click **Create storyboard**.
+3. Review the wording and timing. Add music or a voiceover under **Audio** if you like. Click **Render film**.
+4. Click **Download** in the review player.
+
+Every browser style uses five scenes. Each scene lasts 2–7 seconds, and the full film must run 12–26 seconds.
+
+To capture a running app, use the [local package](../README.md#film-your-own-app). Its [styles](../README.md#styles) have their own timing. Launch runs 10–45 seconds and Pro Max about 12–45 seconds. Signal is fixed at 30 seconds and Pixel Ember at about 11.6 seconds.
 
 ## Run it locally
 
@@ -11,11 +18,12 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:4185](http://localhost:4185). Paste a public repository link or sign in with GitHub to see your own public repositories. A brief can name a feature, duration in seconds or hex color. The editor suggests five scenes. Review their wording and timing before export.
+Open [the local studio](http://localhost:4185/studio). You can also sign in with GitHub to see your own public repositories.
 
 - **Source.** The server reads repository metadata, paths, a README and available screenshots from GitHub. It can read short interface labels from up to two public web entry files. It never builds or runs the repository. If a screenshot is missing, the film shows the source tree. Add your own product screenshot to show the interface instead.
 - **Direction.** The planner looks for evidence of features, actions and outcomes. It selects a graphic based on the project. No external model or paid key is required. Use **Agent prompt** to give the plan to your coding agent for a separate local shoot with the package.
-- **Export.** The browser renders at 30 frames per second and mixes sound effects. It tries 1080p, then 720p. The file is MP4 or WebM according to available encoders. Use recent desktop Chrome on HTTPS or localhost. The editor preview is silent. The review player has audio, a timeline, frame stepping, comments and download.
+- **Audio.** Import your own music and voiceover, up to 24 MB per file. Use the volume sliders to set the balance. Both tracks start at the beginning of the film and fade out at the end. Music gets quieter during speech. The browser saves up to 26 seconds of each track with the local draft.
+- **Export.** The browser renders at 30 frames per second and mixes sound effects. It tries 1080p, then 720p. The file is MP4 or WebM according to available encoders. Use recent desktop Chrome on HTTPS or localhost. Press **Play** to hear the mix before rendering. The review player has audio, a timeline, frame stepping, comments and download.
 - **Storage.** Drafts, screenshot uploads, rendered video and comments stay in this browser. Guest and signed-in libraries are separate. Clearing site data removes them. Download a copy before switching devices. Each new render replaces the last export and opens a new comment track.
 - **Privacy.** Check the imported text and screenshot before publishing. Public files may contain personal details. Source requests go to GitHub. Anonymous results are cached in memory for two minutes, or one hour for the two suggested repositories. Session cookies hold random identifiers. GitHub tokens stay in server memory for up to eight hours and are discarded on logout or restart. Revoke the app in GitHub settings to end its authorization.
 

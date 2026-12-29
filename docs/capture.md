@@ -183,7 +183,11 @@ Errors look like `product-demo: <CODE>: <detail>`. The detail names the step.
 | `NOT_INLINED` | A picture could not be copied into the lift, or a file is larger than 50 MB. The detail names it. |
 | `FIDELITY_FAIL` | The copy does not look like the page. Compare `ref@2x.png` and `check@2x.png` in `lifts.tmp/<name>/`. Read the warnings under the message, then see [What does not copy](#what-does-not-copy). |
 
-Common causes of a failed or odd lift:
+### Forms with a field called `style`
+
+In npm version 0.1.0, a form control with `name="style"` or `id="style"` can hide the form's `style` property. Capture may stop with `STEP_FAILED` mentioning `matchAll` or `clone.style.setProperty`. In your test app, rename the field to `filmStyle`, update any matching labels and selectors, then capture again. The source in this repository includes the fix.
+
+### Other common causes of a failed or odd lift
 
 - **The element keeps changing.** Tickers, spinners, clocks and playing video cannot be copied. Lift a calmer element, or a state where they have stopped.
 - **It is cut off.** If a scrolling parent hides part of the element, use a taller `viewport`.

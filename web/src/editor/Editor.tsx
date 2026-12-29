@@ -1,12 +1,14 @@
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import {
-  ArrowLeft, Check, CircleAlert, Clapperboard, Copy, ImagePlus, PanelsTopLeft,
-  Pencil, Radio, Redo2, Rocket, Grid2X2, Terminal, Undo2, X,
+  ArrowLeft, Check, CircleAlert, Clapperboard, Copy, ImagePlus,
+  Pencil, Redo2, Terminal, Undo2, X,
 } from 'lucide-react'
 import type { Film, Plan, Scene, Style } from '../model'
 import { directorPrompt, review } from '../director'
 import Storyboard, { sceneLabels, useTransport } from './Storyboard'
 import { readScreenshot } from './screenshot'
+import FilmStyle from '../FilmStyle'
+import AudioTracks from './AudioTracks'
 import s from './editor.module.css'
 
 type Props = {
@@ -17,12 +19,6 @@ type Props = {
   onBack: () => void
 }
 type Snapshot = { film: Film; scene: number }
-const styles = [
-  ['launch', 'Launch', Rocket],
-  ['pro-max', 'Pro Max', PanelsTopLeft],
-  ['signal', 'Signal', Radio],
-  ['pixel-ember', 'Pixel Ember', Grid2X2],
-] as const
 const colors = ['#ff935f', '#ecb488', '#86cf4c', '#66d8f5', '#a796ff', '#ff91c3']
 
 function useImage(url?: string) {
@@ -84,7 +80,7 @@ export default function Editor({ film, onChange, onRender, onBack, active = true
   const { plan, source } = film
   const suggestions = [source.ui?.title, ...(source.ui?.actions ?? [])]
     .filter((label): label is string => !!label && label.length <= 42)
-  const transport = useTransport(plan.scenes)
+  const transport = useTransport(film, active)
   const { current, select, toggle, playing } = transport
   const scene = plan.scenes[current]
   const wordCount = (scene.headline + ' ' + scene.caption).trim().split(/\s+/).length
@@ -96,7 +92,8 @@ export default function Editor({ film, onChange, onRender, onBack, active = true
   const [loading, setLoading] = useState(false)
   const [showPrompt, setShowPrompt] = useState(false)
   const issues = useMemo(() => review(plan), [plan])
-  const blocked = issues.length > 0 || loading || failed || (!!url && !image)
+  const [audioLoading, setAudioLoading] = useState(false)
+  const blocked = issues.length > 0 || loading || audioLoading || failed || (!!url && !image)
   const history = useRef({ past: [] as Snapshot[], future: [] as Snapshot[], field: '', last: 0 })
   const { past, future } = history.current
 
@@ -164,7 +161,7 @@ export default function Editor({ film, onChange, onRender, onBack, active = true
 
   function keyboard(e: ReactKeyboardEvent<HTMLElement> | KeyboardEvent) {
     const el = e.target as HTMLElement
-    if (el.closest('textarea, input, dialog') || e.altKey) return
+    if (el.closest('textarea, input, dialog, [popover], video') || e.altKey) return
     if (e.ctrlKey || e.metaKey) {
       if (e.key.toLowerCase() !== 'z') return
       if (e.shiftKey) restore(future, past)
@@ -258,13 +255,8 @@ export default function Editor({ film, onChange, onRender, onBack, active = true
         </section>
 
         <section className={s.group}>
-          <h2>Film style</h2>
           <div className={s.styles}>
-            {styles.map(([id, name, Icon]) => (
-              <button type="button" key={id} aria-pressed={id === plan.style} onClick={() => chooseStyle(id)}>
-                <Icon size={15} />{name}
-              </button>
-            ))}
+            <FilmStyle value={plan.style} onChange={chooseStyle} disabled={false} />
           </div>
           <div className={s.row}>
             <span className={s.label}>Accent</span>
@@ -303,6 +295,7 @@ export default function Editor({ film, onChange, onRender, onBack, active = true
           </div>
           {imageError && <p className={s.error} role="alert">{imageError}</p>}
         </section>
+        <AudioTracks film={film} onChange={edit} onLoadingChange={setAudioLoading} />
       </aside>
     </div>
     {showPrompt && <Prompt film={film} close={() => setShowPrompt(false)} />}

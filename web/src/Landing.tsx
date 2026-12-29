@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowRight, ArrowUpRight, Play } from 'lucide-react'
-import { Github, Header, Install, Modal, looks, repository } from './common'
+import { Github, Header, Install, Modal, filmAsset, looks, repository } from './common'
 import './landing.css'
 
 type Selection = { key: string; title: string }
@@ -51,7 +51,7 @@ export default function Landing() {
             {looks.map((look) => (
               <button key={look.key} onClick={() => select(look)}>
                 <div className="poster">
-                  <img src={'/films/' + look.key + '.jpg'} loading="lazy" width="1280" height="720" alt="" />
+                  <img src={filmAsset(look.key, 'jpg')} loading="lazy" width="1280" height="720" alt="" />
                   <span>
                     <Play size={13} fill="currentColor" />
                   </span>
@@ -79,10 +79,8 @@ export default function Landing() {
       </main>
       {film && (
         <Modal label={film.title} close={() => select(null)}>
-          <video controls playsInline autoPlay key={film.key} src={'/films/' + film.key + '.mp4'}>
-            {film === trailer && (
-              <track kind="captions" src="/films/trailer.en.vtt" srcLang="en" label="English" />
-            )}
+          <video controls playsInline autoPlay key={film.key} src={filmAsset(film.key, 'mp4')}>
+            <track kind="captions" src={filmAsset(film.key, 'en.vtt')} srcLang="en" label="English" />
           </video>
           <div className="film-footer">
             {film === tutorial ? (
