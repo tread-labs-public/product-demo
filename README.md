@@ -4,6 +4,8 @@
 
 Paste a public GitHub link into the [browser studio](web/README.md) to make a storyboard. The studio reads the project description, file names, interface text and available screenshots. It never runs the repository. Edit the scenes, add your own screenshot and export a film in your browser. Drafts and comments stay on this device.
 
+[![Product Demo Studio with five storyboard scenes and controls for the headline, timing and color](.github/assets/editor.png)](https://product-demo.testnet.deployontread.com/studio)
+
 ## Capture a running app locally
 
 The Product Demo package copies real parts of your web app and turns them into a short launch film, with a title, camera moves, captions, sound effects and an end card. You describe the film in JSON, and it renders on your own machine.
