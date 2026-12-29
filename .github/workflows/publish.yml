@@ -1,6 +1,6 @@
 name: Publish to npm
 
-# Started by hand. npm refuses while package.json says "private": true.
+# Started by hand, after the version in package.json goes up.
 # npm trusts this file by name (the package's Trusted Publisher setting), so there is no token to keep. That setting needs
 # the package to exist: its first version is published by a person. Provenance needs this repository to be public.
 
