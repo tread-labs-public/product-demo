@@ -18,6 +18,15 @@
     "captions": true
   },
   {
+    "slug": "deploy-your-agent",
+    "key": "film-32",
+    "title": "Deploy your agent",
+    "project": "Tread",
+    "style": "Launch",
+    "duration": "0:29",
+    "captions": true
+  },
+  {
     "slug": "target-pov",
     "key": "film-03",
     "title": "Target percentage of volume",
@@ -72,6 +81,15 @@
     "captions": true
   },
   {
+    "slug": "clone-a-trader",
+    "key": "film-31",
+    "title": "Clone a trader",
+    "project": "Tread",
+    "style": "Launch",
+    "duration": "0:21",
+    "captions": true
+  },
+  {
     "slug": "hopkit-make-pixels-move",
     "key": "pixel-ember",
     "title": "Make Mochi jump",
@@ -123,6 +141,15 @@
     "project": "Tasklorn",
     "style": "Pixel Ember",
     "duration": "0:12",
+    "captions": true
+  },
+  {
+    "slug": "meet-autopilot",
+    "key": "film-33",
+    "title": "Meet Autopilot",
+    "project": "Tread",
+    "style": "Launch",
+    "duration": "0:32",
     "captions": true
   },
   {
