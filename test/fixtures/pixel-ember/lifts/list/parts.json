@@ -1,0 +1,30 @@
+{
+ "name": "list",
+ "why": "hand-made lift: boxes are the CSS positions in markup.xhtml",
+ "size": {
+  "w": 1280,
+  "h": 720
+ },
+ "clip": {
+  "w": 1280,
+  "h": 720
+ },
+ "faces": [
+  "normal 600 20px \"Film Inter\""
+ ],
+ "minTextPx": 20,
+ "raster": false,
+ "parts": {
+  "tidy": {
+   "box": {
+    "x": 1080,
+    "y": 40,
+    "w": 140,
+    "h": 48
+   },
+   "text": "Tidy up",
+   "minTextPx": 20,
+   "raster": false
+  }
+ }
+}

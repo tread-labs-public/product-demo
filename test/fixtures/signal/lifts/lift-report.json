@@ -1,0 +1,18 @@
+{
+ "why": "Hand-made lifts: every part absolutely placed, so each box is exact. They name no browser, so any Chrome may render them.",
+ "lifts": {
+  "ask": {
+   "mode": "lift"
+  },
+  "answer": {
+   "mode": "lift"
+  },
+  "pick": {
+   "mode": "lift"
+  },
+  "filled": {
+   "mode": "lift"
+  }
+ },
+ "failures": []
+}

@@ -1,0 +1,52 @@
+{
+ "name": "ask",
+ "why": "hand-made lift: boxes are the CSS positions in styles.css and markup.xhtml",
+ "size": {
+  "w": 1000,
+  "h": 600
+ },
+ "clip": {
+  "w": 1000,
+  "h": 600
+ },
+ "faces": [
+  "normal 500 16px \"Film Inter\""
+ ],
+ "minTextPx": 16,
+ "raster": false,
+ "parts": {
+  "one": {
+   "box": {
+    "x": 60,
+    "y": 90,
+    "w": 410,
+    "h": 44
+   },
+   "text": "Maya, 7:00",
+   "minTextPx": 16,
+   "raster": false
+  },
+  "two": {
+   "box": {
+    "x": 60,
+    "y": 161,
+    "w": 410,
+    "h": 44
+   },
+   "text": "Theo, 11:00",
+   "minTextPx": 16,
+   "raster": false
+  },
+  "go": {
+   "box": {
+    "x": 611,
+    "y": 247,
+    "w": 133,
+    "h": 41
+   },
+   "text": "Compare",
+   "minTextPx": 16,
+   "raster": false
+  }
+ }
+}

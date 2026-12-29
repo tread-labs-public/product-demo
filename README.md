@@ -1,0 +1,162 @@
+# Product Demo
+
+Product Demo copies real parts of your web app and turns them into a short launch film, with a title, camera moves, captions, sound effects and an end card. You describe the film in JSON, and it renders on your own machine.
+
+It does not record the screen. It copies the page itself, so text stays sharp when the camera moves in close.
+
+## What you need
+
+- [Node.js](https://nodejs.org) 20.14 or later
+- [Google Chrome](https://www.google.com/chrome/)
+- [ffmpeg](https://ffmpeg.org/download.html), which also brings `ffprobe`
+
+If Chrome or ffmpeg is in an unusual place, set `CHROME`, `FFMPEG` or `FFPROBE` to its path. In a container where Chrome's sandbox cannot start, set `PRODUCT_DEMO_NO_SANDBOX=1`, and only capture pages you trust.
+
+## Quick start
+
+Install it in the project of the app you want to film:
+
+```bash
+npm install --save-dev @tread-labs/product-demo
+```
+
+Install it before you use `npx`. Without that, `npx product-demo` fetches a different package that has the same short name.
+
+Make the example film first. It shows a small made-up task app that comes with Product Demo:
+
+```bash
+npx product-demo init my-film
+npx product-demo capture my-film
+npx product-demo stills my-film
+npx product-demo render my-film
+```
+
+Your video is `my-film/out/film.mp4`. Everything runs on your machine. Nothing is uploaded, unless you choose to [record a voiceover with ElevenLabs](docs/music.md#record-the-lines-with-elevenlabs).
+
+## Styles
+
+Pick one with `npx product-demo init <dir> --style <name>`. Each comes with its own example film. They all take your colour and logo.
+
+| | Style | Use it for | Length |
+|---|---|---|---|
+| <img src="docs/styles/images/pro-max.jpg" width="240" alt="A planner's week beside the words: Each finds its day"> | [`pro-max`](docs/styles/pro-max.md) | A problem and its answer, told with whole screens and a number at the end | 12 to 45 seconds |
+| <img src="docs/styles/images/launch.jpg" width="240" alt="A card with bars and a big total inside green brackets"> | [`launch`](docs/film-format.md), the default | Any feature. You set every shot, cut and caption yourself. | 10 to 45 seconds |
+| <img src="docs/styles/images/signal.jpg" width="240" alt="An answer card beside a five-sided chart"> | [`signal`](docs/styles/signal.md) | A product that joins two sources and learns something | 30 seconds |
+| <img src="docs/styles/images/pixel-ember.jpg" width="240" alt="Green pixel tiles opening on a planner"> | [`pixel-ember`](docs/styles/pixel-ember.md) | One press with one clear result | 12 seconds |
+
+## Film your own app
+
+It works with React, or anything else that runs in Chrome.
+
+**The easy way is a coding agent**, such as Claude Code, in your app's repository. It reads your code to learn the feature, then writes the three JSON files. Tell it:
+
+> Read `node_modules/@tread-labs/product-demo/skills/product-demo/SKILL.md` and make a launch film of our new search page.
+
+Product Demo itself does not read your source. It copies the screens of your running app.
+
+**To do it yourself:**
+
+1. **Start your app** and use a test account. Read [the warning about captures](#check-what-you-captured) first.
+2. **Make a project.** Run `npx product-demo init launch-film`, with `--style` if you want another style. Then delete `app/` and `logo.svg` from it. They belong to the example.
+3. **Say what to copy.** In `capture.json`, replace `"app": "app"` with `"url": "http://localhost:3000"`. Then list the steps: go to a page, click, type, and lift the parts you want. See [docs/capture.md](docs/capture.md).
+4. **Capture.** Run `npx product-demo capture launch-film`. Look at the pictures in `lifts/`.
+5. **Set your brand.** Put your name, colour, logo, address and button text in `brand.json`. Without a logo, write `"logo": null`.
+6. **Write the edit.** Change `film.json` to use your lifts and your words. If it has a `frames` line, delete it, since your film will have its own length. Each style has its own format: see the links under [Styles](#styles).
+7. **Check it.** Run `npx product-demo lint launch-film`, then `npx product-demo stills launch-film`, and look at each picture. Repeat until they are right.
+8. **Render it.** Run `npx product-demo draft launch-film` to check the motion, then `npx product-demo render launch-film`.
+
+## The project folder
+
+| File | What it is |
+|---|---|
+| `capture.json` | What to copy from your app |
+| `film.json` | The style and the edit: what to show, and the words |
+| `brand.json` | Your name, logo, colour, address and button text |
+| `lifts/` | The copied parts. Made by `capture`. |
+| `song.json`, `music/`, `film.before-song.json` | The song's measurements, the song, and your film before its cuts moved. Made by `song`, if you use it. |
+| `out/` | The pictures and videos. Made by `stills`, `draft` and `render`. |
+
+`init` also writes a `.gitignore`, so generated files and a saved login (`auth.json`) stay out of git.
+
+## Commands
+
+Put `npx` before each one, unless you installed Product Demo globally.
+
+| Command | What it does |
+|---|---|
+| `product-demo init <dir>` | Copies an example into a new or empty folder. `--style <name>` picks which one. |
+| `product-demo capture <dir>` | Runs `capture.json` and saves the lifts |
+| `product-demo song <dir> --music <file>` | Cuts the film to a song. See [Music and voice](#music-and-voice). |
+| `product-demo voice <dir>` | Records the lines in `voice.json` with your own ElevenLabs account. See [docs/music.md](docs/music.md#record-the-lines-with-elevenlabs). |
+| `product-demo lint <dir>` | Checks `film.json` and `brand.json` against your lifts |
+| `product-demo stills <dir>` | Saves one picture for each beat, in `out/stills/` |
+| `product-demo draft <dir>` | Makes a quick preview without motion blur, `out/draft.mp4` |
+| `product-demo render <dir>` | Makes the finished film, `out/film.mp4` at 1280 x 720, and `out/poster.png` |
+| `product-demo --help` | Lists the commands |
+| `product-demo --version` | Shows the version |
+
+`render` takes three options. `draft` takes the first two.
+
+| Option | What it does |
+|---|---|
+| `--music <file>` | Plays your music under a film that is not cut to a song |
+| `--voice <file>` | Adds your voiceover: one file, or a folder with one recording for each scene |
+| `--master` | Also makes `out/film-master.mp4` at 1920 x 1080 |
+
+A command that fails prints `product-demo: <CODE>: <detail>` and exits with 1. [docs/errors.md](docs/errors.md) says what to do for each code.
+
+## Music and voice
+
+The film has its own sound effects. Product Demo comes with no music, so bring your own song.
+
+To cut the film to a song, so its drop lands on the film's big moment:
+
+```bash
+npx product-demo song launch-film --music song.mp3
+npx product-demo render launch-film --voice voice.mp3
+```
+
+`song` finds the beat, moves the cuts of a `launch` film onto it, and makes `out/song-preview.m4a` with a click on every beat. Listen to that first.
+
+To only play a song under the film, leave out `song` and use `render --music song.mp3`.
+
+**You must have the right to use these files in your video.** Buying a song, or hearing it on a streaming service, does not by itself give you that right.
+
+For a voiceover, use your own recordings, or let `product-demo voice` make them with your own ElevenLabs account. That sends the lines you wrote to ElevenLabs, and uses your credits.
+
+[docs/music.md](docs/music.md) has the rest.
+
+## Check what you captured
+
+**A capture copies whatever is on the screen.** That can be names, emails, account numbers, or anything else your app shows. It also copies text the page hides inside the part you picked, and some attributes of the page around it.
+
+- Use a test account with made-up data.
+- Look through `lifts/` before you share or commit it. Open each `ref@2x.png`, and search `markup.xhtml` for private words.
+- If you sign in with a `storageState` file, treat that file like a password.
+
+Capture steps really click and type in your app. Do not point them at live data you care about.
+
+## Limits
+
+- **Chrome only.** Capture and render both use it. Do both on the same machine: a different Chrome version or system stops with `LIFT_PLATFORM_MISMATCH`. Capture again to fix it.
+- **One shape.** Every film is dark, landscape and 30 frames a second.
+- **Lifts are still.** A lift is one moment of your page. Movement comes from the camera and from switching between lifts, not from your app's own animations.
+- **Some things do not copy.** Content inside an `iframe` or a web component's shadow root is left out, and playing video becomes a still picture.
+- **Captions use the Inter font.** You cannot choose another yet. Text that reads right to left, such as Arabic or Hebrew, can come out in the wrong order.
+- **A final render is slow.** The 16.6-second example took between about 2.5 and 8 minutes, depending on what else the machine was doing, and a draft took from 25 seconds to 2 minutes. That was on an Apple M2 Max with 32 GB of memory. Other machines have not been timed. Render one film at a time: two at once can overload the machine. If you see `worker 2 stopped answering`, it recovers by itself. If a render stops with a timeout, close other heavy programs and run it again.
+- **No flash check.** Product Demo does not test a film for flashing that can trigger seizures. Check bright, fast changes yourself, above all in `pixel-ember`, which fills the screen with your colour twice.
+- **Listen before you share.** Automated checks cover the length, level and timing of the sound, not how it sounds. A song's beat can be measured wrong. Songs must have four beats in a bar.
+- **Tested on macOS and Linux.** Windows has not been tried. There, a render that hangs or is stopped can leave Chrome running.
+
+## Help
+
+- [Capture reference and troubleshooting](docs/capture.md)
+- [Music and voice](docs/music.md)
+- [Error codes](docs/errors.md)
+- Film format references and lint codes: [launch and brand.json](docs/film-format.md), [pro-max](docs/styles/pro-max.md), [signal](docs/styles/signal.md), [pixel-ember](docs/styles/pixel-ember.md)
+
+To report a bug, [open an issue](https://github.com/tread-labs-public/product-demo/issues). Give the command, the message it printed, and your Node and Chrome versions. For a security problem, read [SECURITY.md](SECURITY.md) first.
+
+## Licence
+
+[MIT](LICENSE). Fonts and other work are listed in [THIRD_PARTY.md](THIRD_PARTY.md).

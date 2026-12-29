@@ -1,0 +1,3 @@
+html, body, #stage { background: #050607; }
+#stage { isolation: isolate; font: 500 32px/1.08 "Film Inter", sans-serif; color: #fafbf9; text-rendering: geometricPrecision; }
+#stage * { box-sizing: border-box; pointer-events: none; }

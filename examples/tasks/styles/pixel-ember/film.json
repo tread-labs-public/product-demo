@@ -1,0 +1,26 @@
+{
+  "id": "dodge-the-rain",
+  "style": "pixel-ember",
+  "brief": "It will rain on the day the sign gets painted. One press swaps two days, and the sign stays dry.",
+  "hook": "Rain on Friday.",
+  "symbol": [
+    "......X......",
+    "....XXXXX....",
+    "..XXXXXXXXX..",
+    ".XXXXXXXXXXX.",
+    "XXXXXXXXXXXXX",
+    "XXXXXXXXXXXXX",
+    "X..XX.X.XX..X",
+    "......X......",
+    "......X......",
+    "......X......",
+    "......X..X...",
+    "......X..X...",
+    ".......XX...."
+  ],
+  "before": "rain",
+  "action": "dodge",
+  "after": "dry",
+  "result": "thursday",
+  "payoff": "Paint before it pours."
+}

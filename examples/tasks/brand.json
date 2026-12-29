@@ -1,0 +1,8 @@
+{
+  "name": "Tasklorn",
+  "logo": "logo.svg",
+  "accent": "#86cf4c",
+  "url": "tasklorn.example",
+  "button": "Plan your week",
+  "fine": false
+}

@@ -1,0 +1,27 @@
+{
+ "why": "Hand-made lifts: every part absolutely placed, so each box is exact. They name no browser, so any Chrome may render them.",
+ "lifts": {
+  "count": {
+   "mode": "lift"
+  },
+  "note": {
+   "mode": "lift"
+  },
+  "row-off": {
+   "mode": "lift"
+  },
+  "row-on": {
+   "mode": "lift"
+  },
+  "bar-active": {
+   "mode": "lift"
+  },
+  "bar-done": {
+   "mode": "lift"
+  },
+  "chips": {
+   "mode": "lift"
+  }
+ },
+ "failures": []
+}

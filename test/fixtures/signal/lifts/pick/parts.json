@@ -1,0 +1,41 @@
+{
+ "name": "pick",
+ "why": "hand-made lift: boxes are the CSS positions in styles.css and markup.xhtml",
+ "size": {
+  "w": 1000,
+  "h": 600
+ },
+ "clip": {
+  "w": 1000,
+  "h": 600
+ },
+ "faces": [
+  "normal 500 16px \"Film Inter\""
+ ],
+ "minTextPx": 16,
+ "raster": false,
+ "parts": {
+  "step": {
+   "box": {
+    "x": 540,
+    "y": 20,
+    "w": 190,
+    "h": 36
+   },
+   "text": "Rules",
+   "minTextPx": 16,
+   "raster": false
+  },
+  "option": {
+   "box": {
+    "x": 63,
+    "y": 190,
+    "w": 247,
+    "h": 38
+   },
+   "text": "Meet on Wednesdays",
+   "minTextPx": 16,
+   "raster": false
+  }
+ }
+}

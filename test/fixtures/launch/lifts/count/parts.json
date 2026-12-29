@@ -1,0 +1,12 @@
+{
+ "name": "count",
+ "why": "hand-made lift: boxes are the CSS positions in styles.css and markup.xhtml",
+ "size": {"w": 300, "h": 48},
+ "clip": {"w": 300, "h": 48},
+ "faces": ["normal 400 16px \"Film Inter\"", "normal 600 16px \"Film Inter\""],
+ "minTextPx": 24,
+ "raster": false,
+ "parts": {
+  "count": {"box": {"x": 150, "y": 4, "w": 140, "h": 40}, "text": "1,297", "minTextPx": 24, "raster": false}
+ }
+}

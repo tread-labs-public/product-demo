@@ -1,0 +1,16 @@
+{
+ "name": "board",
+ "why": "hand-made lift: boxes are the CSS positions in styles.css and markup.xhtml",
+ "size": {"w": 1200, "h": 675},
+ "clip": {"w": 1200, "h": 675},
+ "faces": ["normal 500 16px \"Film Inter\"", "normal 700 48px \"Film Inter\""],
+ "minTextPx": 16,
+ "raster": false,
+ "parts": {
+  "go": {"box": {"x": 60, "y": 560, "w": 220, "h": 48}, "text": "Plan my day", "minTextPx": 18, "raster": false},
+  "jobs": {"box": {"x": 360, "y": 100, "w": 400, "h": 160}, "text": "Paint the sign Print the map", "minTextPx": 16, "raster": false},
+  "job.1": {"box": {"x": 380, "y": 120, "w": 360, "h": 50}, "text": "Paint the sign", "minTextPx": 16, "raster": false},
+  "job.2": {"box": {"x": 380, "y": 190, "w": 240, "h": 50}, "text": "Print the map", "minTextPx": 16, "raster": false},
+  "total": {"box": {"x": 860, "y": 100, "w": 200, "h": 60}, "text": "7 h", "minTextPx": 48, "raster": false}
+ }
+}

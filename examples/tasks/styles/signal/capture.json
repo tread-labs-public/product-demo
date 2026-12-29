@@ -1,0 +1,47 @@
+{
+  "app": "app",
+  "viewport": [1280, 720],
+  "steps": [
+    { "goto": "/signal.html" },
+    { "wait": { "role": "button", "name": "Find the groove" } },
+    {
+      "lift": "people",
+      "target": { "testid": "app" },
+      "parts": {
+        "maya": { "label": "Maya" },
+        "theo": { "label": "Theo" },
+        "find": { "role": "button", "name": "Find the groove" }
+      }
+    },
+    { "click": { "role": "button", "name": "Find the groove" } },
+    { "wait": { "testid": "radar" } },
+    {
+      "lift": "groove",
+      "target": { "testid": "app" },
+      "parts": {
+        "title": { "testid": "title" },
+        "reply": { "testid": "reply" },
+        "radar": { "testid": "radar" },
+        "step": { "css": ".now" }
+      }
+    },
+    { "click": { "text": "3. Rules" } },
+    { "wait": { "text": "Make a rule" } },
+    {
+      "lift": "rules",
+      "target": { "testid": "app" },
+      "parts": {
+        "wednesday": { "role": "button", "name": "Meet on Wednesdays only" },
+        "step": { "css": ".now" }
+      }
+    },
+    { "click": { "role": "button", "name": "Meet on Wednesdays only" } },
+    {
+      "lift": "rules-filled",
+      "target": { "testid": "app" },
+      "parts": {
+        "field": { "label": "Your rule" }
+      }
+    }
+  ]
+}

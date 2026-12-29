@@ -1,0 +1,33 @@
+{
+  "id": "loose-ends",
+  "style": "pro-max",
+  "brief": "Six loose ends with no day. Pull one string, and each finds its day. 24 hours, and no day goes over six.",
+  "goal": "launch",
+  "title": ["Six loose", "ends."],
+  "steps": [
+    { "lift": "before", "part": "tasks", "action": "inspect", "caption": ["Not one", "has a day."] },
+    { "lift": "before", "part": "plan", "action": "press", "caption": ["Pull one", "string."] },
+    {
+      "lift": "after",
+      "part": "lanes",
+      "action": "reveal",
+      "caption": ["Each finds", "its day."],
+      "layers": ["stone.1", "stone.2", "stone.3", "stone.4", "stone.5", "stone.6"]
+    },
+    { "lift": "after", "part": "load", "action": "inspect", "caption": ["24 hours,", "all in place."] }
+  ],
+  "proof": {
+    "kind": "allocation",
+    "label": "Planned this week",
+    "unit": "h",
+    "items": [
+      { "label": "Mon", "value": 5.5 },
+      { "label": "Tue", "value": 5.5 },
+      { "label": "Wed", "value": 4.5 },
+      { "label": "Thu", "value": 4 },
+      { "label": "Fri", "value": 4.5 }
+    ],
+    "caption": ["No day goes", "over six."]
+  },
+  "close": ["All tied", "up."]
+}

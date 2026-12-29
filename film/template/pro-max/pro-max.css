@@ -1,0 +1,5 @@
+/* The --pm-* colours are shades of the brand's accent, set by compose.mjs boot. */
+html, body { background: #040506; }
+#stage { isolation: isolate; font: 500 32px/1.1 "Film Inter"; color: #fafafa; text-rendering: geometricPrecision; }
+#stage * { box-sizing: border-box; pointer-events: none; }
+.pm-key { background: linear-gradient(100deg, var(--pm-key-a), var(--pm-key-b)); background-clip: text; color: transparent; }

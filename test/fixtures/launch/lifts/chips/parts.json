@@ -1,0 +1,15 @@
+{
+ "name": "chips",
+ "why": "hand-made lift: boxes are the CSS positions in styles.css and markup.xhtml",
+ "size": {"w": 420, "h": 72},
+ "clip": {"w": 420, "h": 72},
+ "faces": ["normal 400 16px \"Film Inter\"", "normal 600 16px \"Film Inter\""],
+ "minTextPx": 10.24,
+ "raster": false,
+ "parts": {
+  "chip.1": {"box": {"x": 16, "y": 10, "w": 64, "h": 20}, "text": "Mon", "minTextPx": 10.24, "raster": false},
+  "chip.2": {"box": {"x": 81, "y": 10, "w": 64, "h": 20}, "text": "Tue", "minTextPx": 10.24, "raster": false},
+  "chip.3": {"box": {"x": 146, "y": 10, "w": 64, "h": 20}, "text": "Wed", "minTextPx": 10.24, "raster": false},
+  "line": {"box": {"x": 16, "y": 40, "w": 388, "h": 20}, "text": "Meet on Thursday in two groups, six until half ten.", "minTextPx": 12, "raster": false}
+ }
+}

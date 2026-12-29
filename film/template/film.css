@@ -1,0 +1,43 @@
+/* The film's own tokens and shared layers. Lifted parts keep the app's look inside their shadow roots and never see
+   these rules. The font has a unique family name and no local(): a missing file fails the render (FONT_NOT_LOADED). */
+@font-face { font-family: "Film Inter"; src: url(fonts/Inter-Variable.ttf) format("truetype"); font-weight: 100 900; font-style: normal; }
+
+:root {
+  --film-accent: #FF7A1A; /* brand.json accent, set by compose.mjs boot */
+  --film-on-accent: rgb(1, 1, 1); /* text on the accent, set with it */
+  --film-canvas: rgb(1, 1, 1);
+  --film-headline: #FEFEF8;
+  --film-spark-core: #FFFFFF;
+  --film-spark-glow: color-mix(in srgb, var(--film-accent) 84%, white);
+  --film-spark-halo: color-mix(in srgb, var(--film-accent) 55%, black);
+  --film-spark-ray: color-mix(in srgb, var(--film-accent) 12%, white);
+  --film-spark-tip: color-mix(in srgb, var(--film-accent) 62%, white);
+  --film-pointer: #FFFFFF;
+  --film-pointer-edge: rgba(0, 0, 0, 0.85);
+  --film-ring: rgba(255, 255, 255, 0.9);
+}
+
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--film-canvas); }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; }
+.film-layer { position: absolute; left: 0; top: 0; }
+/* The spark, the cursor and its ring own a compositor layer: tiny paint-time transforms are otherwise history dependent,
+   so two renders could differ. Never on a lifted part: a promoted part keeps the raster of its first frame. */
+.film-mover { will-change: transform; }
+
+.film-spark { width: 400px; height: 400px; margin: -200px 0 0 -200px; }
+.film-spark > * { position: absolute; left: 50%; top: 50%; border-radius: 50%; }
+.film-spark-halo { width: 360px; height: 360px; margin: -180px 0 0 -180px; border-radius: 50%;
+  mix-blend-mode: screen; /* the halo adds light; a normal blend draws a dark ring */
+  background: radial-gradient(circle closest-side, var(--film-spark-halo) 0 55%,
+    color-mix(in srgb, var(--film-spark-halo) 87%, transparent) 61%, color-mix(in srgb, var(--film-spark-halo) 50%, transparent) 71%,
+    color-mix(in srgb, var(--film-spark-halo) 16%, transparent) 81%, color-mix(in srgb, var(--film-spark-halo) 3%, transparent) 90%, transparent 100%); }
+.film-spark-glow { width: 120px; height: 120px; margin: -60px 0 0 -60px;
+  background: radial-gradient(circle closest-side, var(--film-spark-glow) 0 66%, transparent 100%); }
+.film-spark-core { width: 26px; height: 26px; margin: -13px 0 0 -13px;
+  background: radial-gradient(circle closest-side, var(--film-spark-core) 0 70%, rgba(255, 255, 255, 0) 100%); }
+.film-spark svg { width: 400px; height: 400px; margin: -200px 0 0 -200px; border-radius: 0; overflow: visible; }
+
+.film-pointer { transform-origin: 0 0; overflow: visible; }
+.film-pointer path { fill: var(--film-pointer); stroke: var(--film-pointer-edge); stroke-width: 1.5px; stroke-linejoin: round; paint-order: stroke; }
+.film-ring { width: 200px; height: 200px; margin: -100px 0 0 -100px; border-radius: 50%;
+  background: radial-gradient(circle closest-side, transparent 0 60%, var(--film-ring) 80%, transparent 100%); }

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tasklorn: Riverside Market</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="pro-max.css">
+</head>
+<body>
+  <div class="app" data-testid="app">
+    <header>
+      <img src="mark.svg" width="32" height="32" alt="">
+      <strong>Tasklorn</strong>
+      <span class="project">Riverside Market</span>
+      <span class="dates">4 to 8 May</span>
+    </header>
+    <main>
+      <section class="card inbox" aria-labelledby="inbox-title">
+        <h2 id="inbox-title">To plan <span data-testid="count"></span></h2>
+        <ul data-testid="tasks"></ul>
+        <button type="button">Plan my week</button>
+      </section>
+      <section class="card week" aria-labelledby="week-title">
+        <h2 id="week-title">This week</h2>
+        <div data-testid="lanes"></div>
+        <p class="areas"><span><i class="venue"></i>Venue</span><span><i class="people"></i>People</span><span><i class="print"></i>Print</span><span><i class="music"></i>Music</span></p>
+      </section>
+      <section class="card load" aria-labelledby="load-title" data-testid="load">
+        <h2 id="load-title">Planned</h2>
+        <p class="hours" data-testid="hours"></p>
+        <p class="note" data-testid="note"></p>
+      </section>
+    </main>
+  </div>
+  <script src="pro-max.js"></script>
+</body>
+</html>

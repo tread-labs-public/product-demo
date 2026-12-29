@@ -1,0 +1,10 @@
+/* Hand-made lift: every part absolutely placed, so parts.json boxes are exact. */
+[data-lift-root] { position: relative; box-sizing: border-box; overflow: hidden; font-family: 'Film Inter', sans-serif; color: #e6e6e6; }
+[data-lift-root] > *, .fill { position: absolute; box-sizing: border-box; margin: 0; white-space: nowrap; }
+.edge { inset: 0; border: 1px solid #2a2a2a; border-radius: 8px; }
+[data-lift-root] { width: 375px; height: 52px; background: #1b1e25; border-radius: 8px; }
+.label { font: 400 12px/19px 'Film Inter'; color: #9a9a9a; }
+.minutes { font: 400 16px/22px 'Film Inter'; text-align: right; color: #6a6a6a; }
+.unit { font: 400 10.24px/16px 'Film Inter'; color: #9a9a9a; }
+.toggle { color: #5b8def; background: rgba(91, 141, 239, 0.12); border-radius: 4px; }
+.toggle svg { position: absolute; }

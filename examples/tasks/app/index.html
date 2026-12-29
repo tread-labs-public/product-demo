@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tasklorn: Riverside Market</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <img src="mark.svg" width="30" height="30" alt="">
+    <strong>Tasklorn</strong>
+    <span class="project">Riverside Market</span>
+    <span class="dates">4 to 8 May</span>
+  </header>
+
+  <main>
+    <section class="card inbox" aria-labelledby="inbox-title" data-testid="inbox">
+      <h2 id="inbox-title">To plan <span class="count" data-testid="count"></span></h2>
+      <ul class="tasks" data-testid="tasks"></ul>
+      <button class="plan" type="button"><span>Plan my week</span></button>
+    </section>
+
+    <section class="card load" aria-labelledby="load-title" data-testid="load">
+      <div class="figure">
+        <h2 id="load-title">Planned this week</h2>
+        <p class="hours" data-testid="hours"><span class="value" data-testid="value"></span><span class="unit">h</span></p>
+        <p class="note" data-testid="note"></p>
+      </div>
+      <div class="bars" data-testid="bars"></div>
+    </section>
+
+    <section class="card week" aria-label="This week" data-testid="week"></section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

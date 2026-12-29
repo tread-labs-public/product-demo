@@ -1,0 +1,3 @@
+[data-lift-root] { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #14161c; color: #eceef4; font: 600 20px/60px 'Film Inter'; }
+[data-lift-root] > div { position: absolute; box-sizing: border-box; padding: 0 20px; border-radius: 10px; background: #232733; white-space: nowrap; }
+[data-lift-root] > .tidy { background: #4f7dff; line-height: 48px; text-align: center; }

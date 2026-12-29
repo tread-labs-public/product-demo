@@ -1,0 +1,15 @@
+.screen { width: 1280px; height: 680px; background: var(--ground); }
+.forecast { display: flex; align-items: center; gap: 20px; height: 144px; margin: 4px 28px 0; padding: 0 32px; }
+.forecast h2 { font-size: 34px; font-weight: 700; letter-spacing: -0.025em; }
+.forecast p { color: var(--soft); font-size: 18px; }
+.forecast .plan { width: 208px; margin-left: auto; }
+.week { height: 400px; margin: 28px 28px 0; padding: 28px 16px; gap: 22px; }
+.day h3 { padding-bottom: 6px; font-size: 21px; }
+.sky { display: flex; align-items: center; gap: 9px; padding: 0 4px 16px; color: var(--soft); font-size: 18px; }
+.sky i { width: 14px; height: 14px; border-radius: 50%; background: #f3c64d; }
+.stone { padding: 9px 10px; font-size: 17px; line-height: 1.2; }
+.stone span { font-size: 17px; }
+.stone.small { flex-direction: row; align-items: center; padding: 0 10px; }
+.wet .sky { color: #2c6684; font-weight: 650; }
+.wet .sky i { border-radius: 0 50% 50% 50%; background: #4d9cc4; rotate: 45deg; }
+.wet .pile { background: repeating-linear-gradient(105deg, #e3edf2 0 10px, #d3e3eb 10px 13px); }

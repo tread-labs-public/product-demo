@@ -1,0 +1,58 @@
+{
+  "app": "app",
+  "viewport": [1280, 800],
+  "steps": [
+    { "goto": "/" },
+    { "wait": { "role": "button", "name": "Plan my week" } },
+    {
+      "lift": "inbox",
+      "target": { "testid": "inbox" },
+      "parts": {
+        "title": { "css": "h2" },
+        "tasks": { "testid": "tasks" },
+        "task": { "css": "li", "all": true },
+        "plan": { "role": "button", "name": "Plan my week" },
+        "plan-label": { "css": ".plan span" }
+      }
+    },
+    {
+      "lift": "week-before",
+      "target": { "testid": "week" },
+      "parts": {
+        "day": { "testid": "day", "all": true },
+        "total": { "css": "h3 span", "all": true }
+      }
+    },
+    {
+      "lift": "load-before",
+      "target": { "testid": "load" },
+      "parts": {
+        "hours": { "testid": "hours" },
+        "value": { "testid": "value" },
+        "note": { "testid": "note" },
+        "bar": { "css": ".bar", "all": true }
+      }
+    },
+    { "click": { "role": "button", "name": "Plan my week" } },
+    { "wait": { "text": "Nothing left to plan." } },
+    {
+      "lift": "week-after",
+      "target": { "testid": "week" },
+      "parts": {
+        "day": { "testid": "day", "all": true },
+        "total": { "css": "h3 span", "all": true },
+        "stone": { "css": ".stone", "all": true }
+      }
+    },
+    {
+      "lift": "load-after",
+      "target": { "testid": "load" },
+      "parts": {
+        "hours": { "testid": "hours" },
+        "value": { "testid": "value" },
+        "note": { "testid": "note" },
+        "bar": { "css": ".bar", "all": true }
+      }
+    }
+  ]
+}

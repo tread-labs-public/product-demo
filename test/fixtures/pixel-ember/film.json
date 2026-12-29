@@ -1,0 +1,10 @@
+{
+  "style": "pixel-ember",
+  "hook": "A long list.",
+  "symbol": "fold",
+  "before": "list",
+  "action": "tidy",
+  "after": "done",
+  "result": "row",
+  "payoff": "One line left."
+}

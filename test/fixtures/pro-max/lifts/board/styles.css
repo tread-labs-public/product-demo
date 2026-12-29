@@ -1,0 +1,6 @@
+[data-lift-root] { position: relative; overflow: hidden; width: 1200px; height: 675px; background: #101214; color: #eef0f2; font: 500 16px/24px 'Film Inter', sans-serif; }
+[data-lift-root] div { position: absolute; box-sizing: border-box; white-space: nowrap; }
+.go { background: #4fc3f7; color: #06222e; border-radius: 10px; text-align: center; font-size: 18px; line-height: 48px; }
+.jobs { background: #191c1f; border-radius: 12px; }
+.job { background: #2b3035; border-radius: 8px; padding: 13px 16px; }
+.total { font-size: 48px; font-weight: 700; line-height: 60px; }

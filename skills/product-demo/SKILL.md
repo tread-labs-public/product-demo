@@ -1,0 +1,171 @@
+---
+name: product-demo
+description: Make a short launch film of a web app feature with Product Demo, from the app's real screens. Use when the user asks for a launch video, product film, feature announcement or demo video of their web app.
+---
+
+# Make a launch film with Product Demo
+
+You are the director. You write three data files: `capture.json`, `film.json` and `brand.json`. Product Demo copies the real screens and renders the film. You do not write film code, and you do not edit the Product Demo package.
+
+Read these before you write the file they describe:
+
+- `docs/capture.md`: steps, locators, parts, sign-in and capture errors
+- `docs/film-format.md`: `brand.json`, and `film.json` in the `launch` style, with advice and lint codes
+- `docs/styles/<style>.md`: `film.json` in the `pro-max`, `signal` and `pixel-ember` styles
+- `docs/music.md`: a song and a voiceover, when the user wants them
+- `docs/errors.md`: what each `product-demo: <CODE>` message means
+
+They sit in the Product Demo folder, two levels above this skill. `examples/tasks/` there is a complete film that works. Installed in the user's app, that folder is `node_modules/@tread-labs/product-demo`, and the commands below start with `npx`, such as `npx product-demo init my-film`. If Product Demo is not installed, ask before you add it as a dev dependency.
+
+## Rules
+
+1. **Real screens only.** Every product screen is captured from the running app. Do not draw a screen, invent a figure, or change the app to look better.
+2. **True words only.** The title and captions say what the feature does, in the app's own words where it has them.
+3. **Use a test account with made-up data.** Captures copy what is on screen. Ask the user for one. Never ask for a password in chat. The user makes the login file themselves (`docs/capture.md`, "Sign in to your app").
+4. **Steps really click and type.** Do not add a step that pays, sends, deletes, invites or publishes unless the user agreed to it on a test system.
+5. **Do not publish.** Do not upload or commit the film, `lifts/` or `auth.json`. Hand over the files and let the user decide.
+6. **Only use music and voice files the user gave you** and has the right to use.
+7. **Do not edit `lifts/` or `out/`.** Change `capture.json` or `film.json` and run the command again.
+
+## 1. Understand the feature
+
+Read the code, the pull request or the page, and use the app if you can. Then write down:
+
+- where it starts: the route, and what must be true first (signed in, a setting on, some data)
+- the steps a person takes, in order
+- the result they get, as the app shows it
+- the button and label text, exactly as it appears
+
+A film must show the result. If the app shows nothing after the click, find where the result does appear. If there is nothing to show, tell the user and stop.
+
+Then pick the style, unless the user named one:
+
+| Style | When |
+|---|---|
+| `launch` | Any feature, and when you want to set each shot |
+| `pro-max` | A problem and its answer on whole screens, ending on a number or a list of steps |
+| `signal` | Two inputs that join into something new |
+| `pixel-ember` | One press with one clear result, in 12 seconds |
+
+For `pro-max`, `signal` and `pixel-ember`, follow that style's page for what to capture and how to write the film. The story plan below and step 3 are for `launch`. Everything else here is for every style.
+
+Then plan the story:
+
+- **Title:** 2 to 4 words.
+- **Shots:** 3 or 4. The starting point, the action, the result. An extra shot is only worth it if it shows something new.
+- **Big moment:** the best real result, such as a number that lands or a list that fills. This is the `hit`, and it gets the longest shot.
+- **Captions:** up to 3. The first and third have at most 3 words, the second at most 5.
+
+Show the user this plan if they are there to answer. A change is cheap now.
+
+## 2. Capture
+
+```bash
+product-demo init my-film       # a new folder, from the example. --style <name> for another style
+```
+
+Remove the example's `app` folder and logo once you no longer need them. If you have no logo for the user, set `"logo": null` in `brand.json`. Write `capture.json` for the user's app.
+
+- For `launch`, lift whole cards or panels, and prefer a different card for each shot. The other styles need the whole screen: lift the element that holds the app.
+- For a change, lift the same target before and after. Keep the size and the part names the same.
+- Name a part for everything the film will click, light, frame, roll or fly into. Keep each part tight: the button's label, not its row.
+- Use `"all": true` for lists.
+- Before each lift, `wait` for something that proves the state has arrived.
+- Prefer `role`, `label`, `text` and `testid` over `css`.
+
+```bash
+product-demo capture my-film
+```
+
+Fix every failure. Read the warnings. Then **look at each `lifts/<name>/ref@2x.png`** and check:
+
+- it is the state you meant, fully loaded, with nothing cut off
+- it shows no real names, emails, keys or other private data
+- numbers agree from one lift to the next
+
+`lifts/<name>/parts.json` holds the size of the lift, and each part's name, box and text. Use it when you frame shots.
+
+## 3. Write the film (`launch`)
+
+Change `film.json` from the example. Keep its `motion`, `background`, `type` and `bookends` settings to begin with: they work together. Replace the words, `background.lifts`, `shots`, `captions` and `hit`. If the file has a `frames` line, delete it: it would hold the film to the old length.
+
+Fill in `brand.json` with the user's name, colour, address and button text. Ask if you do not know them. If nobody is there to answer, use an address that is clearly made up, such as `yourname.example`, and say so when you hand over. Use a logo made for dark backgrounds.
+
+For each shot:
+
+1. Set `start` and `end` to the lifts.
+2. Set `layout.establish` for the opening view and `layout.focus` for the close view. Frame the part people must read, as large as you can.
+3. Set the entrance, the exit and `pacing.ui`.
+4. Add what happens: a `pointer` click, a `reveal`, a `roll`, `lights` or `swaps`.
+5. Add a beat to `pacing.beats` at each moment that matters.
+
+Good pairs from one shot to the next:
+
+- A click, then `dive` into the button's label, then `emerge`.
+- `whip`, then `whip`, with the same `whipDist`.
+- `drop`, then `drop`, for something new arriving.
+- `depth` out of the last shot, with an `overlap` of about 0.3, into the end card.
+
+Neighbouring shots should not share an entrance, an exit or a camera move. Follow a tilted card with a flat one. End the big moment flat.
+
+## 4. Check, look, fix
+
+```bash
+product-demo lint my-film
+product-demo stills my-film
+```
+
+Fix every lint error. Fix warnings too, unless you can say why the film is better without the fix.
+
+Then **open every picture in `my-film/out/stills/` and look at it.** Lint cannot see. The command prints what each still should show. Check:
+
+- it shows what its `eye` line says
+- the cursor, light or bracket sits on the right thing
+- captions are clear of busy parts of the screen
+- nothing is cut off, empty or half faded
+- it reads at 400 pixels wide, the size of a phone
+
+Change the file and repeat. Lint and stills take seconds, so do most of the work here.
+
+## 5. Music, if the user gave you a song
+
+```bash
+product-demo song my-film --music song.mp3
+```
+
+This cuts the film to the song and puts its drop on the big moment. Read `docs/music.md`. Then run `lint` and `stills` again, because the shots have new lengths, and fix what changed. You cannot hear whether the beat is right. Ask the user to listen to `my-film/out/song-preview.m4a`, or say in your hand-over that nobody has.
+
+### Voiceover, if the user wants one
+
+Use recordings the user gives you, or `product-demo voice`, which records `voice.json` with the user's own ElevenLabs account. It sends the lines to ElevenLabs and uses the user's credits, so ask first, and show them the lines. The user picks the voice, and sets `ELEVENLABS_API_KEY` themselves. Never ask for the key in chat, and never write it in a file. Do this after the song. See `docs/music.md`.
+
+## 6. Draft
+
+When every still is right, check the motion:
+
+```bash
+product-demo draft my-film
+```
+
+If you cannot play video, pull frames out and look at them, above all around each cut:
+
+```bash
+ffmpeg -i my-film/out/draft.mp4 -vf "fps=6,scale=480:-1,tile=6x6" my-film/out/sheet-%02d.png
+```
+
+Look for an empty frame at a cut, two cards in each other's way, a move that is too fast to follow, a cursor over the result, and a caption that leaves too soon. Fix, check stills again, and make another draft only for things stills cannot show.
+
+## 7. Render and hand over
+
+```bash
+product-demo render my-film
+```
+
+Add `--voice <file or folder>` or `--master` if the user wants them. Use `--music <file>` only for a film you did not cut to a song. Look at `out/poster.png` and a few frames of `out/film.mp4`.
+
+Tell the user:
+
+- where `out/film.mp4` and `out/poster.png` are
+- what the film shows, shot by shot
+- anything you could not check, such as the sound, and anything you made up, such as the address
+- that `lifts/` and `auth.json` can hold private data, and should be checked or removed before the folder is shared

@@ -1,0 +1,95 @@
+{
+ "id": "signal-fixture",
+ "style": "signal",
+ "screens": {
+  "source": {
+   "lift": "ask",
+   "part": "go"
+  },
+  "profile": {
+   "lift": "answer",
+   "part": "title",
+   "reply": "reply",
+   "graph": "chart",
+   "step": "step"
+  },
+  "choice": {
+   "lift": "pick",
+   "part": "option",
+   "step": "step"
+  },
+  "draft": {
+   "lift": "filled",
+   "part": "field"
+  }
+ },
+ "hook": [
+  "Every",
+  "pair",
+  "has a day."
+ ],
+ "identity": "Maya + Theo",
+ "inputs": [
+  {
+   "label": "Maya",
+   "value": "7:00",
+   "part": "one",
+   "icon": "sun"
+  },
+  {
+   "label": "Theo",
+   "value": "11:00",
+   "part": "two"
+  }
+ ],
+ "link": [
+  "One is early.",
+  "One is late."
+ ],
+ "symbol": "fingerprint",
+ "profile": {
+  "label": "Your day",
+  "title": "Early and late",
+  "description": "You share 26 hours a week.",
+  "chips": [
+   "Venue",
+   "Print"
+  ],
+  "claim": [
+   "See where",
+   "you meet."
+  ]
+ },
+ "question": "Which day is ours?",
+ "answer": "Wednesday is the one.",
+ "proof": {
+  "kind": "radar",
+  "labels": [
+   "Mon",
+   "Wed",
+   "Fri"
+  ],
+  "values": [
+   5,
+   8,
+   4
+  ],
+  "unit": "h",
+  "max": 10
+ },
+ "insight": [
+  "Wednesday",
+  "it is."
+ ],
+ "instruction": "Meet on Wednesdays",
+ "instructionLabel": "New rule",
+ "edit": [
+  "Four days",
+  "of quiet."
+ ],
+ "status": "Saved",
+ "close": [
+  "Find",
+  "your day."
+ ]
+}

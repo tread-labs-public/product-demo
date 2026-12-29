@@ -1,0 +1,13 @@
+{
+ "name": "note",
+ "why": "hand-made lift: boxes are the CSS positions in styles.css and markup.xhtml",
+ "size": {"w": 360, "h": 64},
+ "clip": {"w": 360, "h": 64},
+ "faces": ["normal 400 16px \"Film Inter\"", "normal 600 16px \"Film Inter\""],
+ "minTextPx": 10.24,
+ "raster": false,
+ "parts": {
+  "title": {"box": {"x": 16, "y": 10, "w": 250, "h": 20}, "text": "Your week is half planned", "minTextPx": 12, "raster": false},
+  "chip": {"box": {"x": 280, "y": 10, "w": 64, "h": 20}, "text": "Ready", "minTextPx": 10.24, "raster": false}
+ }
+}

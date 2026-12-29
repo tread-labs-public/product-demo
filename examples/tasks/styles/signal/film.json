@@ -1,0 +1,40 @@
+{
+  "id": "groove",
+  "style": "signal",
+  "brief": "An early bird and a night owl turn out to have one good day in common.",
+  "screens": {
+    "source": { "lift": "people", "part": "find" },
+    "profile": { "lift": "groove", "part": "title", "reply": "reply", "graph": "radar", "step": "step" },
+    "choice": { "lift": "rules", "part": "wednesday", "step": "step" },
+    "draft": { "lift": "rules-filled", "part": "field" }
+  },
+  "hook": ["Every", "pair", "has a groove."],
+  "identity": "Maya + Theo",
+  "inputs": [
+    { "label": "Maya", "value": "7 sharp", "part": "maya", "icon": "sun" },
+    { "label": "Theo", "value": "11-ish", "part": "theo", "icon": "moon" }
+  ],
+  "link": ["One early bird.", "One night owl."],
+  "symbol": "fingerprint",
+  "profile": {
+    "label": "Your groove",
+    "title": "Early bird, night owl",
+    "description": "You share 30 hours a week. Wednesday has the most.",
+    "claim": ["See when", "you click."]
+  },
+  "question": "When do we click?",
+  "answer": "Wednesday. Theo is early, and Maya still has cake.",
+  "proof": {
+    "kind": "radar",
+    "labels": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+    "values": [5, 6, 8, 7, 4],
+    "unit": "h",
+    "max": 10
+  },
+  "insight": ["Wednesday is", "your day."],
+  "instruction": "Meet on Wednesdays only",
+  "instructionLabel": "Make a rule",
+  "edit": ["Four days", "of quiet."],
+  "status": "Rule ready",
+  "close": ["Find", "your groove."]
+}

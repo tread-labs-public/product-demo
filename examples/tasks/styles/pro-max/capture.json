@@ -1,0 +1,28 @@
+{
+  "app": "app",
+  "viewport": [1440, 810],
+  "steps": [
+    { "goto": "/pro-max.html" },
+    { "wait": { "role": "button", "name": "Plan my week" } },
+    {
+      "lift": "before",
+      "target": { "testid": "app" },
+      "parts": {
+        "tasks": { "testid": "tasks" },
+        "plan": { "role": "button", "name": "Plan my week" }
+      }
+    },
+    { "click": { "role": "button", "name": "Plan my week" } },
+    { "wait": { "text": "Nothing left to plan." } },
+    {
+      "lift": "after",
+      "target": { "testid": "app" },
+      "parts": {
+        "plan": { "role": "button", "name": "Planned" },
+        "lanes": { "testid": "lanes" },
+        "stone": { "css": ".fresh", "all": true },
+        "load": { "testid": "load" }
+      }
+    }
+  ]
+}

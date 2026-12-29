@@ -1,0 +1,18 @@
+{
+  "style": "pro-max",
+  "goal": "launch",
+  "title": ["Two jobs,", "one day."],
+  "steps": [
+    { "lift": "board", "part": "go", "action": "press", "caption": ["Press", "once."] },
+    { "lift": "board", "part": "jobs", "action": "reveal", "caption": ["Both", "fit."], "layers": ["job.1", "job.2"], "hold": 10 },
+    { "lift": "board", "part": "total", "action": "inspect", "caption": ["Seven", "hours."] }
+  ],
+  "proof": {
+    "kind": "allocation",
+    "label": "Planned",
+    "unit": "h",
+    "items": [{ "label": "Paint", "value": 4.5 }, { "label": "Print", "value": 2.5 }],
+    "caption": ["Seven hours,", "two jobs."]
+  },
+  "close": ["Day", "done."]
+}

@@ -1,0 +1,15 @@
+{
+ "name": "row-on",
+ "why": "hand-made lift: boxes are the CSS positions in styles.css and markup.xhtml",
+ "size": {"w": 375, "h": 52},
+ "clip": {"w": 375, "h": 52},
+ "faces": ["normal 400 16px \"Film Inter\"", "normal 600 16px \"Film Inter\""],
+ "minTextPx": 12,
+ "raster": false,
+ "parts": {
+  "row": {"box": {"x": 0, "y": 0, "w": 375, "h": 52}, "text": "", "minTextPx": null, "raster": false},
+  "label": {"box": {"x": 14, "y": 6, "w": 140, "h": 19}, "text": "Focus time", "minTextPx": 12, "raster": false},
+  "minutes": {"box": {"x": 200, "y": 16, "w": 64, "h": 22}, "text": "12", "minTextPx": 16, "raster": false},
+  "toggle": {"box": {"x": 328, "y": 15, "w": 22, "h": 22}, "text": "", "minTextPx": null, "raster": false}
+ }
+}

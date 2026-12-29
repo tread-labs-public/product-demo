@@ -1,0 +1,32 @@
+/* The composer's own layers, over film.css's tokens. The fonts carry a unique family name and no local(): a missing
+   file fails the render (FONT_NOT_LOADED), never falls back to an installed copy. */
+@font-face { font-family: "Launch Plex Mono"; font-weight: 500; src: url(fonts/IBMPlexMono-Medium.woff2) format("woff2"); }
+
+:root { --x-title: #FFF4EA; --x-muted: rgba(255, 244, 234, 0.72); --x-accent: var(--film-accent); }
+.x-layer { position: absolute; left: 0; top: 0; }
+.x-bg, .x-world { width: 1920px; height: 1080px; overflow: hidden; }
+.x-cam { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.x-card { position: absolute; overflow: hidden; }
+.x-shadow { position: absolute; }
+.x-card-inner { position: absolute; }
+.x-part { position: absolute; left: 0; top: 0; }
+.x-veil { position: absolute; left: 0; top: 0; pointer-events: none; }
+.x-floor { position: absolute; }
+.x-contact { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.75), transparent); transform-origin: 50% 50%; }
+.x-marks { width: 1920px; height: 1080px; }
+.x-corner { position: absolute; box-sizing: border-box; color: var(--x-accent); border-color: var(--x-accent) !important; }
+.x-text { pointer-events: none; }
+.x-mask { overflow: hidden; padding: 0.06em 0.04em 0.16em; margin: -0.06em -0.04em -0.16em; }
+.x-mask-inner { display: block; }
+.x-word { display: inline-block; transform-origin: 50% 80%; }
+.x-accent { color: var(--x-accent); }
+.x-char { white-space: pre; }
+.x-caret { position: absolute; background: var(--x-accent); }
+.x-grain { width: 1920px; height: 1080px; }
+.x-vignette { width: 1920px; height: 1080px; }
+.x-scrim { width: 1920px; height: 1080px; opacity: 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.92) 0, rgba(0, 0, 0, 0.92) 215px, rgba(0, 0, 0, 0) 390px, rgba(0, 0, 0, 0) 700px, rgba(0, 0, 0, 0.92) 850px, rgba(0, 0, 0, 0.92) 1080px); }
+.x-tick { position: absolute; background: var(--x-accent); border-radius: 2px; }
+.x-cover { position: absolute; pointer-events: none; }
+.x-defs { position: absolute; width: 0; height: 0; }
+.x-captions { width: 1920px; height: 1080px; pointer-events: none; }
