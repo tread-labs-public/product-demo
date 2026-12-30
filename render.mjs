@@ -167,11 +167,11 @@ const MIME = {
  *  film.json, brand.json, logo and lifts. Anything else in the project is a 404, since any program on this machine can ask
  *  and a saved login may sit there; so is a path that leaves its folder, by .., by an encoded slash or through a symlink.
  *  The Host check stops a web page that points its own domain at 127.0.0.1 from reading the project. */
-export async function serve(project) {
+export async function serve(project, edit) {
   const roots = { film: await realpath(FILM), project: await realpath(project) };
   const read = (name) => readJson(join(roots.project, name)).catch(() => null);
   const real = (path) => realpath(join(roots.project, String(path))).catch(() => null);
-  const [film, brand] = [await read('film.json'), await read('brand.json')];
+  const [film, brand] = [edit ?? await read('film.json'), await read('brand.json')];
   const files = await Promise.all(['film.json', 'brand.json', ...(brand?.logo ? [brand.logo] : [])].map(real)), lifts = await real(film?.lifts ?? 'lifts');
   const shared = (file) => files.includes(file) || (lifts?.startsWith(roots.project + sep) && file.startsWith(lifts + sep) && !/[\\/]\./.test(file.slice(lifts.length)));
   const server = createServer(async (req, res) => {
@@ -181,7 +181,7 @@ export async function serve(project) {
       const [, root, path] = /^\/(film|project)\/(.+)$/s.exec(decodeURIComponent(req.url.split('?')[0]));
       file = await realpath(join(roots[root], path));
       if (!file.startsWith(roots[root] + sep) || (root === 'project' && !shared(file))) throw new Error('not shared');
-      body = await readFile(file);
+      body = edit && root === 'project' && path === 'film.json' ? Buffer.from(JSON.stringify(edit)) : await readFile(file);
     } catch { res.writeHead(404).end(); return; }
     // Only this package's scripts run: nothing a project holds (a lift's markup, a logo) can run one or open a frame.
     const policy = `script-src http://${req.headers.host}/film/; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'`;
@@ -575,6 +575,7 @@ export async function bundledSong(project) {
 }
 
 const OPTIONS = {
+  cut: { type: 'string' },
   project: { type: 'string' }, stills: { type: 'boolean' }, draft: { type: 'boolean' }, master: { type: 'boolean' }, music: { type: 'string' }, voice: { type: 'string' },
   jobs: { type: 'string' }, dpr: { type: 'string' }, sub: { type: 'string' }, worker: { type: 'string' },
 };
@@ -583,7 +584,18 @@ async function options() {
   try { a = parseArgs({ options: OPTIONS }).values; } catch (e) { fail('ARGS', e.message); }
   if (a.worker) return a;
   if (!a.project) fail('ARGS', '--project <dir> is missing');
-  const [film] = await Promise.all(['film.json', 'brand.json'].map((name) => readJson(join(resolve(a.project), name)))), style = film?.style;
+  const project = resolve(a.project);
+  a.out = join(project, 'out');
+  let edit = project;
+  if (a.cut !== undefined) {
+    if (!/^polish-[\w-]+\/[1-3]$/.test(a.cut) || a.stills) fail('ARGS', 'invalid review folder');
+    edit = join(a.out, a.cut);
+    if (await realpath(edit) !== join(await realpath(project), 'out', a.cut) || !(await lstat(join(edit, 'film.json'))).isFile()) {
+      fail('OUT_LINK', 'Review files must stay inside the project');
+    }
+    a.out = join(edit, 'out');
+  }
+  const [film] = await Promise.all([readJson(join(edit, 'film.json')), readJson(join(project, 'brand.json'))]), style = film?.style;
   if (!isStyle(style)) fail('STYLE_UNKNOWN', `film.json style: ${JSON.stringify(style)}, not one of ${Object.keys(STYLES).join(', ')}`);
   // One density for a whole film: the edges of still text differ between two, so a change part way would show as a twitch.
   const dpr = a.draft ? 2 / 3 : a.stills ? 1 : Number(a.dpr ?? (a.master ? 1.5 : 1)), sub = a.draft ? 1 : Number(a.sub ?? STYLES[style].sub);
@@ -624,7 +636,7 @@ async function main() {
   const a = await options();
   if (a.worker) return worker(JSON.parse(a.worker));
   const { film, style, shutter, dpr, sub, jobs, music, voice } = a;
-  const project = resolve(a.project), out = join(project, 'out'), work = join(out, `.work-${process.pid}`);
+  const project = resolve(a.project), out = a.out, work = join(out, `.work-${process.pid}`);
   // through a link, files outside the project would be replaced and deleted
   for (const dir of [out, join(out, 'stills')]) if ((await lstat(dir).catch(() => null))?.isSymbolicLink()) fail('OUT_LINK', `${dir} is a link: remove it, so the film is written inside the project`);
   onStop((signal) => {
@@ -634,7 +646,7 @@ async function main() {
   });
   // The song and the lines are checked before any picture is made.
   const plan = a.stills ? null : await soundOf(project, film, { song: film.soundtrack ? await readJson(join(project, 'song.json')) : null, music, voice, lead: VOICE_MIX.leadS, fail });
-  const server = await serve(project).catch((e) => fail('PROJECT_MISSING', e.message));
+  const server = await serve(project, film).catch((e) => fail('PROJECT_MISSING', e.message));
   const origin = `http://127.0.0.1:${server.address().port}`, url = `${origin}/film/${style}.html`;
   let browser;
   try {

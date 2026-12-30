@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { capture, cutUrls, redactor, serveApp, validateCapture } from './capture.mjs';
 import { fetchOutside } from './lift.mjs';
+import { recoverClicks } from './clicks.mjs';
 
 const EXAMPLE = join(dirname(fileURLToPath(import.meta.url)), '..', 'examples', 'tasks');
 const TMP = await mkdtemp(join(tmpdir(), 'product-demo-capture-'));
@@ -251,10 +252,18 @@ test('the example captures, and every lift matches the page', async () => {
   const dir = join(TMP, 'tasks');
   await cp(EXAMPLE, dir, { recursive: true, filter: (f) => !/[/\\](lifts(\.\w+)?|out)$/.test(f) });
   const report = await capture(dir);
-  assert.deepEqual(Object.keys(report.lifts), ['inbox', 'week-before', 'load-before', 'week-after', 'load-after']);
+  assert.deepEqual(Object.keys(report.lifts), ['before', 'after']);
   for (const [name, l] of Object.entries(report.lifts)) {
     assert.ok(l.fidelity.pass && l.fidelity.ssim >= 0.995 && l.fidelity.tile <= 16, name);
     assert.deepEqual(l.warnings, [], name);
   }
   assert.deepEqual(JSON.parse(await readFile(join(dir, 'lifts', 'lift-report.json'), 'utf8')), report);
+  const { x, y, w, h } = JSON.parse(await readFile(join(dir, 'lifts/before/parts.json'), 'utf8')).parts.plan.box;
+  const expected = { x: x + w / 2, y: y + h / 2, box: [x, y, w, h] };
+  assert.deepEqual(report.lifts.before.click, expected);
+  assert.equal(report.lifts.after.click, undefined);
+  delete report.lifts.before.click;
+  await rm(join(dir, 'app'), { recursive: true });
+  await recoverClicks(dir, 'lifts', report, async (root, file) => join(root, file));
+  assert.deepEqual(report.lifts.before.click, expected);
 });

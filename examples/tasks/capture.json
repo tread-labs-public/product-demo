@@ -1,57 +1,39 @@
 {
   "app": "app",
-  "viewport": [1280, 800],
+  "viewport": [1440, 810],
   "steps": [
     { "goto": "/" },
     { "wait": { "role": "button", "name": "Plan my week" } },
     {
-      "lift": "inbox",
-      "target": { "testid": "inbox" },
+      "lift": "before",
+      "target": { "testid": "app" },
       "parts": {
-        "title": { "css": "h2" },
-        "tasks": { "testid": "tasks" },
-        "task": { "css": "li", "all": true },
+        "inbox": { "testid": "inbox" },
+        "task": { "css": ".tasks li", "all": true },
         "plan": { "role": "button", "name": "Plan my week" },
-        "plan-label": { "css": ".plan span" }
-      }
-    },
-    {
-      "lift": "week-before",
-      "target": { "testid": "week" },
-      "parts": {
-        "day": { "testid": "day", "all": true },
-        "total": { "css": "h3 span", "all": true }
-      }
-    },
-    {
-      "lift": "load-before",
-      "target": { "testid": "load" },
-      "parts": {
+        "week": { "testid": "week" },
+        "load": { "testid": "load" },
         "hours": { "testid": "hours" },
-        "value": { "testid": "value" },
-        "note": { "testid": "note" },
-        "bar": { "css": ".bar", "all": true }
+        "value": { "testid": "value" }
       }
     },
     { "click": { "role": "button", "name": "Plan my week" } },
     { "wait": { "text": "Nothing left to plan." } },
     {
-      "lift": "week-after",
-      "target": { "testid": "week" },
+      "lift": "after",
+      "target": { "testid": "app" },
       "parts": {
-        "day": { "testid": "day", "all": true },
+        "inbox": { "testid": "inbox" },
+        "plan": { "role": "button", "name": "Undo" },
+        "week": { "testid": "week" },
         "total": { "css": "h3 span", "all": true },
-        "stone": { "css": ".stone", "all": true }
-      }
-    },
-    {
-      "lift": "load-after",
-      "target": { "testid": "load" },
-      "parts": {
+        "stone": { "css": ".fresh", "all": true },
+        "load": { "testid": "load" },
         "hours": { "testid": "hours" },
         "value": { "testid": "value" },
         "note": { "testid": "note" },
-        "bar": { "css": ".bar", "all": true }
+        "day": { "css": ".pile", "all": true },
+        "fill": { "css": ".track i", "all": true }
       }
     }
   ]

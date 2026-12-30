@@ -54,12 +54,16 @@ export function validate(film, index) {
   if (steps.length < 1 || steps.length > 5) err('SPEC_SCHEMA', null, 'steps: a list of 1 to 5 steps');
   steps.slice(0, 5).forEach((step, i) => {
     const shot = `step-${i + 1}`, before = errors.length;
-    if (!closed(step, shot, `steps[${i}]`, ['lift', 'part', 'action', 'caption'], ['layers', 'hold'])) return;
+    if (!closed(step, shot, `steps[${i}]`, ['lift', 'part', 'action', 'caption'], ['layers', 'hold', 'highlight'])) return;
     if (!name(step.lift)) err('SPEC_SCHEMA', shot, `lift: ${show(step.lift)}, not a lift name`);
     if (!part(step.part)) err('SPEC_SCHEMA', shot, `part: ${show(step.part)}, not a part name`);
     if (!ACTIONS.includes(step.action)) err('SPEC_SCHEMA', shot, `action: ${show(step.action)}, not one of ${ACTIONS.join(', ')}`);
     words(step.caption, shot, 'caption', 19);
-    if (Object.hasOwn(step, 'hold') && !(Number.isInteger(step.hold) && step.hold >= 0 && step.hold <= HOLD)) err('SPEC_SCHEMA', shot, `hold: whole frames, 0 to ${HOLD}`);
+    const min = step.action === 'inspect' ? -15 : 0;
+    if (Object.hasOwn(step, 'hold') && !(Number.isInteger(step.hold) && step.hold >= min && step.hold <= HOLD)) err('SPEC_SCHEMA', shot, `hold: whole frames, ${min} to ${HOLD}`);
+    if (Object.hasOwn(step, 'highlight') && (!part(step.highlight) || step.highlight === step.part || step.action !== 'reveal')) {
+      err('SPEC_SCHEMA', shot, 'highlight: name one smaller part inside a reveal');
+    }
     const layers = Object.hasOwn(step, 'layers') ? step.layers : [];
     if (!Array.isArray(layers) || layers.length > 8 || !layers.every(part) || new Set([...layers, step.part]).size !== layers.length + 1) {
       err('SPEC_SCHEMA', shot, 'layers: up to 8 different part names, none of them the step\'s own part');
@@ -71,9 +75,17 @@ export function validate(film, index) {
       err('PRO_MAX_VIEWPORT', shot, `"${step.lift}" is ${l.w} x ${l.h}: lift the whole desktop screen, at least 960 x 540 and 1.2 to 2.5 times as wide as it is high`);
     }
     if (l.mode === 'image' && (step.action === 'press' || layers.length)) err('PRO_MAX_DOM', shot, `"${step.lift}" is a flat image: nothing in it can be pressed or layered`);
-    for (const n of [step.part, ...layers]) {
+    const parts = new Set([step.part, ...layers]);
+    if (step.highlight) parts.add(step.highlight);
+    for (const n of parts) {
       if (!Object.hasOwn(l.regions, n)) err('SPEC_REGION_MISSING', shot, `"${step.lift}" has no part "${n}" (parts: ${Object.keys(l.regions).join(', ') || 'none'})`);
       else if (!inside(l.regions[n], l)) err('SPEC_REGION_MISSING', shot, `part "${n}" is not fully on the screen "${step.lift}"`);
+    }
+    if (step.highlight && errors.length === before) {
+      const region = l.regions[step.part], detail = l.regions[step.highlight];
+      if (!inside({ ...detail, x: detail.x - region.x, y: detail.y - region.y }, region)) {
+        err('PRO_MAX_FRAMING', shot, `"${step.highlight}" must be inside "${step.part}"`);
+      }
     }
   });
 

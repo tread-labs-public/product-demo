@@ -379,6 +379,41 @@ const hlFilm = (holes, to = { part: 'line', text: 'two' }) => ({
 const HOLES = [{ region: 'chip.1', on: [0.5, 0.2] }, { region: 'chip.2', on: [0.8, 0.2] }, { region: 'chip.3', on: [1.1, 0.2] },
   { region: { part: 'line', text: 'Thursday' }, on: [1.4, 0.2] }];
 
+test('revealing text inside a colored control preserves the tint behind it', async () => {
+  const film = hlFilm(HOLES);
+  film.shots.chips.layout.draw = { region: { x: 99, y: 13, w: 26, h: 14 }, at: 1, dur: 0.3 };
+  const f = await openLaunch(film);
+  try {
+    assert.equal(f.error, null);
+    const rgb = await f.page.evaluate(() => getComputedStyle(document.querySelector('.x-cover')).backgroundColor.match(/\d+/g).map(Number));
+    for (const [i, c] of [232, 178, 58].entries()) assert.ok(Math.abs(rgb[i] - (0.15 * c + 0.85 * 11)) < 1, String(rgb));
+  } finally { await f.close(); }
+});
+
+test('typing belongs to the original field and gives way to one stationary result, including on rewind', async () => {
+  const film = hlFilm(HOLES), shot = film.shots.chips;
+  shot.layout.typing = { part: 'chip.1', text: ' @a', at: 0.4, dur: 0.6 };
+  shot.pacing.reveal = [1.4, 0.2];
+  shot.layout.tint = { region: 'chip.1', at: 1.6 };
+  const f = await openLaunch(film);
+  try {
+    assert.equal(f.error, null);
+    const states = await f.page.evaluate(start => {
+      const root = document.querySelector('.x-scene .x-card-inner > .x-part').shadowRoot;
+      return [0.3, 1.2, 1.7, 2, 1.2, 0.3].map(s => {
+        window.__film.seek(start + s);
+        return [root.querySelector('.chip').textContent, +document.querySelector('.x-tint').style.opacity];
+      });
+    }, f.at('chips'));
+    assert.deepEqual(states.map(s => s[0]), ['Mon', 'Mon @a', 'Mon', 'Mon', 'Mon @a', 'Mon']);
+    assert.ok(states[2][1] > 0 && states[2][1] < 1);
+    assert.deepEqual(states[3], ['Mon', 1]);
+    assert.deepEqual(states[1], states[4]);
+    assert.deepEqual(states[0], states[5]);
+    assert.deepEqual(f.errors, []);
+  } finally { await f.close(); }
+});
+
 test('highlights: each chip 1 px apart gets its own exact hole, a word in running text is boxed alone, and no padded hole touches a neighbour', { timeout: 120_000 }, async () => {
   const f = await openLaunch(hlFilm([...HOLES, { region: { part: 'line', text: 'until' }, on: [1.5, 0.2] }])); // a word inside one text node
   try {
@@ -647,4 +682,145 @@ test('focus.cut leaves the lights of a shot alone', { timeout: 120_000 }, async 
     assert.deepEqual([plain.error, cut.error], [null, null]);
     for (const t of [1, 1.6, 2]) assert.equal(await cut.snap(cut.at('resolve') + t), await plain.snap(plain.at('resolve') + t), `resolve at ${t}`);
   } finally { await plain.close(); await cut.close(); }
+});
+
+test('assemble hands a part to its own screen, then the transfer lands once and rewinds', { timeout: 60_000 }, async () => {
+  const stage = { region: null, box: [120, 100, 1680, 880] };
+  const film = { ...FIXTURE, background: { type: 'ink', base: '#070809' },
+    bookends: { title: { style: 'assemble', D: 3.4, text: 'One new job.', accent: 'job', parts: ['title'] }, end: { style: 'signature', D: 2.4 } },
+    layout: { establish: stage, focus: stage, entrance: 'cut', exit: 'cut' }, hit: { shot: 'move', at: 3 }, captions: [],
+    shots: { move: { start: 'note', end: 'note', D: 5.6, layout: { swaps: [{ from: 'title', region: 'chip', at: 1, dur: 0.6 }] } } } };
+  const f = await openLaunch(film);
+  try {
+    assert.equal(f.error, null);
+    const t = f.at('move');
+    const state = await f.page.evaluate((start) => {
+      const { seek, cues } = window.__film;
+      const title = document.querySelector('.x-bk .x-part').shadowRoot.querySelector('.title');
+      const [base, over] = document.querySelectorAll('.x-card-inner > .x-part');
+      const source = base.shadowRoot.querySelector('.title'), flight = document.querySelector('.x-transfer');
+      const read = (dt) => {
+        seek(start + dt);
+        return [getComputedStyle(source).opacity, getComputedStyle(flight).display, getComputedStyle(over).display];
+      };
+      const before = read(0.69999), a = title.getBoundingClientRect(), b = source.getBoundingClientRect();
+      return { before, distance: Math.max(...['x', 'y', 'width', 'height'].map((k) => Math.abs(a[k] - b[k]))),
+        ready: read(0.75), flying: read(1.24), done: read(1.6), ticks: cues.filter((c) => c.sound === 'tick').map((c) => c.f),
+        clicks: cues.filter((c) => c.sound === 'click').length, blur: Boolean(document.querySelector('.x-blowup')) };
+    }, t);
+    assert.ok(state.distance < 0.1, JSON.stringify(state));
+    assert.deepEqual(state.before, ['0', 'none', 'none']);
+    assert.deepEqual(state.ready, ['1', 'none', 'none']);
+    assert.deepEqual(state.flying.slice(1), ['block', 'none']);
+    assert.deepEqual(state.done, ['0', 'none', 'block']);
+    assert.deepEqual([state.ticks, state.clicks, state.blur], [[Math.round((t + 1.6) * FPS)], 0, false]);
+    const times = [0.9, t + 0.6, t + 0.9, t + 1.24, t + 2, f.at('end') + 1];
+    const forward = [];
+    for (const at of times) forward.push(await f.snap(at));
+    for (const at of times.reverse()) assert.equal(await f.snap(at), forward.pop());
+    assert.deepEqual(f.errors, []);
+  } finally { await f.close(); }
+});
+
+test('illustrations animate on local clocks and clear the previous frame on rewind', { timeout: 60_000 }, async () => {
+  const film = structuredClone(FIXTURE);
+  const graphic = [['ellipse', ['radial', '100+t*200', 200, 40, '#ff9900', '#ff990000'], 1, 0, '100+t*200', 200, 40, 40]];
+  Object.assign(film.bookends.title, { style: 'assemble', graphic });
+  film.shots.hero.graphic = graphic;
+  const f = await openLaunch(film);
+  try {
+    assert.equal(f.error, null);
+    const pixels = await f.page.evaluate(start => {
+      const read = (selector, time) => {
+        window.__film.seek(time);
+        const ctx = document.querySelector(selector).getContext('2d');
+        return [200, 400].map(x => ctx.getImageData(x, 200, 1, 1).data[3]);
+      };
+      const sample = (selector, offset) => [0.5, 1.5, 0.5].map(t => read(selector, offset + t));
+      return [sample('.x-bk > canvas', 0), sample('.x-scene > canvas', start)];
+    }, f.at('hero'));
+    assert.deepEqual(pixels[0], pixels[1]);
+    assert.deepEqual(pixels[0][0], pixels[0][2]);
+    assert.ok(pixels[0][0][0] > 240 && pixels[0][0][1] === 0);
+    assert.ok(pixels[0][1][1] > 240 && pixels[0][1][0] === 0);
+    assert.deepEqual(f.errors, []);
+  } finally { await f.close(); }
+});
+
+test('a press lands on a moving control before reveal and the closing result leaves from its new location', { timeout: 60_000 }, async () => {
+  const film = structuredClone(FIXTURE), stage = { region: null, box: [210, 436, 1500, 208] };
+  film.layout = { establish: stage, focus: stage, entrance: 'cut', exit: 'cut' };
+  film.shots = { move: { start: 'row-off', end: 'row-on', D: 5.5,
+    layout: { pointer: { from: [200, 800], to: 'toggle', glide: [0.2, 0.4], click: 1.2, press: 'toggle' } },
+    pacing: { reveal: [1.35, 0.2] } } };
+  film.captions = [];
+  film.hit = { shot: 'move', at: 3 };
+  film.bookends.end = { style: 'signature', D: 2.6, proof: { from: 'toggle', text: 'Ready to go', accent: 'Ready' } };
+  const f = await openLaunch(film, { prepare(dir) {
+    const file = join(dir, 'lifts/row-off/markup.xhtml'), meta = join(dir, 'lifts/row-off/parts.json');
+    writeFileSync(file, readFileSync(file, 'utf8').replace('left: 328px', 'left: 175px'));
+    const parts = JSON.parse(readFileSync(meta));
+    parts.parts.toggle.box.x = 175;
+    writeFileSync(meta, JSON.stringify(parts));
+  } });
+  try {
+    assert.equal(f.error, null);
+    const result = await f.page.evaluate(([move, end]) => {
+      const { seek } = window.__film;
+      seek(move + 1.2);
+      const tip = new DOMPoint(0, 0).matrixTransform(document.querySelector('.x-world').parentNode.querySelector('.film-pointer').getScreenCTM());
+      const toggle = document.querySelector('.x-card-inner > .x-part').shadowRoot.querySelector('.toggle').getBoundingClientRect();
+      const read = t => {
+        seek(end + t);
+        const line = [...document.querySelectorAll('.x-bk .x-text')].at(-1);
+        const r = line.getBoundingClientRect();
+        return [r.left + r.width / 2, line.textContent];
+      };
+      return { error: Math.hypot(tip.x - toggle.x - toggle.width / 2, tip.y - toggle.y - toggle.height / 2),
+        start: read(0), end: read(1.5), back: read(0) };
+    }, [f.at('move'), f.at('end')]);
+    assert.ok(result.error < 0.1, JSON.stringify(result));
+    assert.ok(Math.abs(result.start[0] - (210 + 339 * 4)) < 0.1, JSON.stringify(result));
+    assert.deepEqual(result.end, [960, 'Ready to go']);
+    assert.deepEqual(result.start, result.back);
+    assert.deepEqual(f.errors, []);
+  } finally { await f.close(); }
+});
+
+test('an illustrated label lands on the measured first-screen control and rewinds cleanly', { timeout: 60_000 }, async () => {
+  const film = structuredClone(FIXTURE);
+  const stage = { region: null, box: [210, 436, 1500, 208] };
+  film.layout = { establish: stage, focus: stage, entrance: 'cut', exit: 'cut' };
+  film.shots = { move: { start: 'row-off', end: 'row-on', D: 6, pacing: { reveal: [2, 0.3] } } };
+  film.captions = [];
+  film.hit = { shot: 'move', at: 3 };
+  film.bookends.title = { style: 'assemble', D: 3.5, overlap: 0.7, text: 'One press', accent: 'press',
+    graphic: [['land', 'toggle', [300, 200, 400, 200], [
+      ['rect', '#0033aa', 1, 0, 300, 200, 400, 200],
+      ['text', '#ffffff', 1, 'Go', 'bold', 'center', 500, 300, 90, 280],
+    ]]] };
+  const f = await openLaunch(film);
+  try {
+    assert.equal(f.error, null);
+    const state = await f.page.evaluate(() => {
+      const ctx = document.querySelector('.x-bk > canvas').getContext('2d');
+      const read = (t, x, y) => {
+        window.__film.seek(t);
+        return [...ctx.getImageData(x, y, 1, 1).data];
+      };
+      const start = read(1, 310, 210);
+      const type = ctx.getImageData(350, 240, 300, 120).data.some((v, i) => i % 4 === 0 && v > 200);
+      window.__film.seek(3.49);
+      const part = document.querySelector('.x-scene .x-part').shadowRoot.querySelector('[data-lift-part="toggle"]');
+      const box = part.getBoundingClientRect();
+      const landed = read(3.49, box.left + box.width / 2, box.top + box.height / 2);
+      return { start, type, landed, away: read(3.49, 310, 210), rewound: read(1, 310, 210) };
+    });
+    assert.deepEqual(state.start, [0, 51, 170, 255]);
+    assert.ok(state.type);
+    assert.equal(state.landed[3], 255);
+    assert.equal(state.away[3], 0);
+    assert.deepEqual(state.start, state.rewound);
+    assert.deepEqual(f.errors, []);
+  } finally { await f.close(); }
 });

@@ -19,6 +19,8 @@ import { anticipate, clamp01, ease, lerp } from './ease.mjs';
 import { onAccent } from '../brand.mjs';
 import { json, loadProject } from '../project.mjs';
 import { background } from './backgrounds.mjs';
+import { graphicLayer } from './graphic.mjs';
+import { transfer } from './assemble.mjs';
 import { textBlock } from './text.mjs';
 import { bookendClock, buildBookend } from './bookends.mjs';
 import { launchCues } from './sfx.mjs';
@@ -44,6 +46,20 @@ export function track(name, role, kind, span, token, antic) {
 
 // A plain change of state happens in one frame, half way through its span: 0 before, 1 from there on.
 export const switched = ({ at, dur }, t) => Number(t + 1e-6 >= at + dur / 2);
+
+// Click the control where it is when pressed. A reveal can move the same named part.
+export function pointerBox(K, start, end) {
+  const { pointer, swaps } = K.layout;
+  if (!pointer) return null;
+  const { to, click, glide } = pointer;
+  if (!start?.w || !start.h || typeof to !== 'string') return end;
+  const at = click ?? glide[0] + glide[1];
+  const move = swaps?.find(sw => sw.from === to || sw.region === to);
+  if (move) return at < move.at + (move.from ? 0 : move.dur / 2) ? start : end;
+  const [when, dur] = K.pacing.reveal ?? [Infinity, 0];
+  const change = ['wipe', 'dissolve'].includes(K.reveal?.type ?? 'dissolve') ? when + dur / 2 : when;
+  return !K.reveal?.preshow && at < change ? start : end;
+}
 
 // Camera: zoom about the focus point fp, its screen position P travelling a straight line while the scale moves in
 // log space (equal ratios take equal time). fit() frames a content box inside a screen box.
@@ -106,7 +122,11 @@ export const merge = (a, b) => {
   for (const [k, v] of Object.entries(b)) out[k] = k !== 'region' && v && typeof v === 'object' && !Array.isArray(v) && a?.[k] && typeof a[k] === 'object' ? merge(a[k], v) : v;
   return out;
 };
-const mod = (x, m) => ((x % m) + m) % m;
+// Rounding at a cut can put the first frame just before zero, hiding both scenes.
+const mod = (x, m) => {
+  const r = x % m;
+  return Math.abs(r) < 1e-9 || m - Math.abs(r) < 1e-9 ? 0 : r < 0 ? r + m : r;
+};
 
 // The film's scenes in playing order, each with its start and length D: title, body shots, end card (which carries the
 // brand). Pure, so Node reads the same clock as the page.
@@ -189,8 +209,20 @@ async function createLaunch(stage, K, liftsUrl) {
   for (const [k, shot] of shots.entries()) {
     const layer = el('div', 'x-layer x-scene', stage);
     Object.assign(layer.style, { width: '1920px', height: '1080px' }); // full frame, so a mask on it has the frame to work in
-    if (shot.bookend) { scenes.push({ layer, a: starts[k], D: durs[k], ...(await buildBookend(layer, K, shot.bookend, shot, { track, T: durs[k] })) }); continue; }
+    if (shot.bookend) { scenes.push({ layer, a: starts[k], D: durs[k], ...(await buildBookend(layer, K, shot.bookend, shot, { track, T: durs[k], lifts, first: shots[1].start })) }); continue; }
     scenes.push({ layer, a: starts[k], D: durs[k], ...(await buildScene(layer, directed(K, shot), shot, { lifts, parts, T: durs[k], id: k })) });
+  }
+  const title = scenes[0], first = scenes[1];
+  const from = K.bookends.end.proof?.from;
+  if (from) {
+    const last = scenes.at(-2);
+    const t = last.D - (shots.at(-2).overlap || 0) - 1 / FPS;
+    scenes.at(-1).matchProof(...last.project(t, from));
+  }
+  if (title.match) {
+    const t = shots[0].overlap;
+    first.seek(t, t, 0);
+    title.match(first);
   }
   // Captions on their own track (K.captions, on the body's clock where shot 1 starts at 0), so the words change on
   // their own rhythm, not on every cut. Each is the headline style with its own accent, entrance and timing.
@@ -208,6 +240,7 @@ async function createLaunch(stage, K, liftsUrl) {
     // Keep the caption band legible across cuts, including wide shots before the camera pushes in.
     const bodyT = t - capAt;
     const caption = caps.reduce((a, c) => Math.max(a, clamp01(c.tin.p(bodyT)) * (1 - clamp01(c.tout.p(bodyT)))), 0);
+    title.handoff?.(false);
     let cam = null, held = 1;
     for (const [k, sc] of scenes.entries()) {
       const tau = mod(t - sc.a, T); // wrapped: a scene not yet started is past its D
@@ -220,6 +253,7 @@ async function createLaunch(stage, K, liftsUrl) {
       // a bookend has no camera: it takes the last shot's parallax back over the handoff, or the world jumps when the shot goes
       held = own || !k ? 1 : 1 - sine(clamp01(tau / (shots[k - 1].overlap || 1e-6)));
     }
+    if (t < title.D) title.handoff?.(true);
     // a bookend with a window (the title's wipe): every other layer, the captions too, is seen only through it
     const win = scenes.map((sc) => sc.window && sc.layer.style.display !== 'none' && sc.window()).find(Boolean) || 'none';
     for (const n of [...scenes.filter((sc) => !sc.window).map((sc) => sc.layer), capLayer].filter(Boolean)) n.style.webkitMaskImage = n.style.maskImage = win;
@@ -360,13 +394,34 @@ async function buildScene(stage, K, shot, { lifts, parts, T, id }) {
   // L.swaps [{ region, at, dur }]: more of the end state, each switching on its own beat (a second change in the
   // same shot, after the reveal: a status that flips once the bar has filled)
   const swaps = (L.swaps || []).flatMap((sw) => changed(sw.region).map((b) => ({ ...sw, box: b })));
-  const swapMasks = (frameT) => swaps.map((sw) => ({ box: sw.box, a: switched(sw, frameT) }));
+  const transfers = (L.swaps || []).filter((sw) => sw.from).map((sw) => transfer(inner, base.root, over.root, parts[shot.start].parts[sw.from].box, box(sw.region), sw, shot.start === shot.end));
+  const swapMasks = (frameT) => swaps.map((sw) => ({ box: sw.box, a: sw.from ? Number(frameT + 1e-6 >= sw.at + sw.dur) : switched(sw, frameT) }));
+  const type = L.typing && (() => {
+    const { part, text, at, dur } = L.typing;
+    const field = region(base.root, part);
+    const input = field.matches('input, textarea');
+    let node = field;
+    if (!input) {
+      const walker = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
+      for (let child; (child = walker.nextNode());) if (child.data.trim()) node = child;
+      if (node === field) node = (field.querySelector('p') || field).appendChild(document.createTextNode(''));
+    }
+    const key = input ? 'value' : 'data', initial = node[key];
+    const letters = Array.from(new Intl.Segmenter().segment(text), c => c.segment);
+    return (t, revealed) => {
+      const n = revealed ? 0 : Math.floor(clamp01((t - at) / dur) * letters.length);
+      const value = initial + letters.slice(0, n).join('');
+      if (node[key] !== value) node[key] = value;
+    };
+  })();
   const setReveal = (t, S, frameT) => {
+    transfers.forEach((move) => move(frameT));
     const tr = tracks.reveal, p = tr.p(t);
     // R.preshow: the end state shows from the start, at its from-value (a roll waits on shot.roll.from), so a value
     // the scene arrives with can count up in place instead of swapping in
     const swap = R.type === 'wipe' || R.type === 'dissolve';
     const a = R.preshow && R.type !== 'wipe' ? 1 : swap ? switched(tr, frameT) : clamp01(p / (R.fadeIn ?? 0.15));
+    type?.(frameT, a > 0);
     const masks = [...rowBoxes.map((b) => ({ box: b, a })), ...swapMasks(frameT)];
     setMask(over.host, masks);
     setMask(base.host, masks, true);
@@ -424,10 +479,10 @@ async function buildScene(stage, K, shot, { lifts, parts, T, id }) {
     });
     const dimR = layer(host);
     Object.assign(dimR.style, { background: '#000', opacity: '0' });
-    const prog = (sp, t) => (sp ? hE(clamp01((t - sp[0]) / sp[1])) : 0);
+    const prog = (sp, t) => sp ? (sp[1] ? hE(clamp01((t - sp[0]) / sp[1])) : Number(t >= sp[0])) : 0;
     lightsAt = (t) => {
       let v = 0;
-      for (const [a, d, to] of LT.level || []) { if (t <= a) break; v = lerp(v, to, sine(clamp01((t - a) / d))); }
+      for (const [a, d, to] of LT.level || []) { if (t < a) break; v = d ? lerp(v, to, sine(clamp01((t - a) / d))) : to; }
       return v;
     };
     setLights = (t) => {
@@ -630,7 +685,7 @@ async function buildScene(stage, K, shot, { lifts, parts, T, id }) {
   // `from` (screen px) to a region of the lift that it follows through camera moves, dips and rings on `click`, presses
   // the part `press` (motion.mjs PRESS), then leaves toward `leaveTo`.
   const Pp = L.pointer;
-  const ptBox = Pp ? box(Pp.to) : null;
+  const ptBox = Pp && pointerBox(K, parts[shot.start].parts[Pp.to]?.box, box(Pp.to));
   if (Pp) lit.push({ kind: 'cursor', region: Pp.to, box: ptBox, at: Pp.click ?? Pp.glide[0] + Pp.glide[1] });
   const ptr = Pp ? pointer(stage, ARROW_PX) : null;
   const pressed = Pp?.press ? [base.root, over.root].map((r) => region(r, Pp.press)) : [];
@@ -655,11 +710,26 @@ async function buildScene(stage, K, shot, { lifts, parts, T, id }) {
   const drawBox = Dw ? box(Dw.region) : null;
   const cover = Dw ? el('div', 'x-cover', card) : null;
   const drawE = ease(Dw?.ease || 'ae(25,55)');
-  // the colour the app paints under a region (its nearest opaque ancestor), or the lift's root when there is none
   const surfaceOf = (reg) => {
-    let n = typeof reg === 'string' || isText(reg) ? region(base.root, isText(reg) ? reg.part : reg) : base.root.querySelector('[data-lift-root]');
-    for (; n; n = n.parentElement || n.getRootNode().host) { const c = getComputedStyle(n).backgroundColor; if (rgba(c)[3] === 1) return c; }
-    return 'rgb(17, 17, 17)';
+    // A box can sit inside a tinted panel. Start at its smallest named container in the original screen.
+    const b = box(reg);
+    let part = typeof reg === 'string' ? reg : reg?.part;
+    if (!Object.hasOwn(parts[shot.start].parts, part)) {
+      let area = Infinity;
+      for (const [name, { box: r }] of Object.entries(parts[shot.start].parts)) {
+        if (r.w * r.h >= area || r.x > b.x || r.y > b.y || r.x + r.w < b.x + b.w || r.y + r.h < b.y + b.h) continue;
+        part = name;
+        area = r.w * r.h;
+      }
+    }
+    const node = part && Object.hasOwn(parts[shot.start].parts, part) ? region(base.root, part) : base.root.querySelector('[data-lift-root]');
+    let rgb = [0, 0, 0], remaining = 1;
+    for (let n = node; n && remaining > 0; n = n.parentElement || n.getRootNode().host) {
+      const c = rgba(getComputedStyle(n).backgroundColor);
+      rgb = rgb.map((x, i) => x + remaining * c[3] * c[i]);
+      remaining *= 1 - c[3];
+    }
+    return 'rgb(' + rgb.map(x => Math.round(x + remaining * 17)).join(',') + ')';
   };
   if (cover) cover.style.background = surfaceOf(Dw.region);
   // Covers (L.covers [{region, until, fade}]): a region waits under the app's surface colour and dissolves in at `until`
@@ -670,6 +740,15 @@ async function buildScene(stage, K, shot, { lifts, parts, T, id }) {
     return { n, cv };
   });
   const setCovers = (t) => covers.forEach(({ n, cv }) => { n.style.opacity = String(1 - sine(clamp01((t - cv.until) / (cv.fade ?? 0.2)))); });
+  const tint = L.tint && (() => {
+    const b = box(L.tint.region), node = el('div', 'x-cover x-tint', card);
+    const [r, g, blue] = rgba(L.tint.color ?? K.brand.accent);
+    const rgb = [r, g, blue].join(',');
+    Object.assign(node.style, { left: (b.x - crop.x) + 'px', top: (b.y - crop.y) + 'px',
+      width: b.w + 'px', height: b.h + 'px', background: 'rgba(' + rgb + ',0.14)',
+      boxShadow: 'inset 2px 0 rgb(' + rgb + ')', borderRadius: '2px' });
+    return t => { node.style.opacity = String(sine(clamp01((t - L.tint.at) / 0.16))); };
+  })();
   const setDraw = (t) => {
     if (!cover) return;
     const R2 = drawBox, p = drawE(clamp01((t - Dw.at) / Dw.dur));
@@ -693,10 +772,12 @@ async function buildScene(stage, K, shot, { lifts, parts, T, id }) {
     scrim.style.background = `linear-gradient(to bottom, ${k} 0, ${k} ${top}px, ${z} ${top + 180}px)`;
   }
 
+  const graphic = shot.graphic && graphicLayer(stage, shot.graphic, T);
   const twos = M.twos ? (t) => Math.floor(t * 15 + 1e-6) / 15 : (t) => t;
   const lag = L.shadowLag ?? 0;
   const seek = (t, frameT, caption) => {
     const tf = twos(t);
+    graphic?.(tf);
     const pose = cardPose(tf), transform = poseCss(pose);
     const matrix = ptr || diveBox ? new DOMMatrix(transform) : null;
     const c = camAt(tf, matrix);
@@ -740,11 +821,16 @@ async function buildScene(stage, K, shot, { lifts, parts, T, id }) {
     setReveal(tf, c.S, twos(frameT));
     setDraw(tf);
     setCovers(tf);
+    tint?.(tf);
     setPointer(tf, c, matrix);
     setMarks(tf, c);
     setBurst(tf, c);
     return { S: c.S, x: c.x, y: c.y, S0: E.S, x0: P0.x, y0: P0.y };
   };
 
-  return { seek, highlights: lit };
+  const project = (t, part) => {
+    const matrix = new DOMMatrix(poseCss(cardPose(twos(t))));
+    return targetAt(camAt(twos(t), matrix), matrix, box(part));
+  };
+  return { seek, base: base.root, project, highlights: lit };
 }

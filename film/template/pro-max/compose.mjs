@@ -3,7 +3,7 @@ import { json, loadProject } from '../project.mjs';
 import { logo } from '../logo.mjs';
 import { backdrop, loadLifts, region, rgba } from '../parts.mjs';
 import { buildIndex } from '../spec.mjs';
-import { evidence, series, valueText } from './evidence.mjs';
+import { evidence, overture, series, valueText } from './evidence.mjs';
 import { center, destination, grow, layerAt, mix, press, project, ramp, rectMix, screen, seat, travel } from './geometry.mjs';
 import { FOG, WHITE, cursor, key, layer, paint, phrase, place, px, rim, text } from './mat.mjs';
 import { score } from './score.mjs';
@@ -59,21 +59,28 @@ async function track(stage, film, { shots }, check) {
   const index = buildIndex(lifts.report, Object.fromEntries([...views].map(([name, v]) => [name, v.meta])));
   check(index);
   const shade = layer(app, 'inset:0'), scrim = layer(app, 'inset:0'), captions = layer(app, 'inset:0;z-index:1'), edge = rim(app), pointer = cursor(app);
+  const selection = layer(app, 'border-radius:14px;border:3px solid #ffffffce;box-shadow:0 0 0 2px #07090bc9;box-sizing:border-box');
   const cuts = film.steps.map((step, i) => {
     const view = views.get(step.lift), info = index.lifts[step.lift], box = info.regions[step.part], words = layer(captions, 'inset:0');
-    return { step, view, info, box, words, say: phrase(words, step.caption, 'caption'), lens: destination(info, box, step.action),
-      target: view.element(step.part), layers: (step.layers ?? []).map(view.element), shot: shots[i + 1] };
+    const shot = shots[i + 1], entry = destination(info, box, step.action);
+    const held = step.action === 'reveal' && !entry.side && step.hold >= 24 && shot.end - shot.land >= 76;
+    const lens = held ? destination(info, box, step.action, true) : entry;
+    return { step, view, info, box, words, say: phrase(words, step.caption, lens.side ? 'caption' : 'above'), entry, lens, shot,
+      target: view.element(step.part), layers: (step.layers ?? []).map(view.element) };
   });
   const last = cuts.at(-1), amount = carriedAmount(stage, film, last), proofAt = shots.at(-2).at;
 
   function seek(f) {
     const at = Math.max(0, cuts.findLastIndex((c) => c.shot.at <= f)), cut = cuts[at], prev = cuts[at - 1], next = cuts[at + 1];
-    const { step, view, info, lens, box, shot, words, say, target, layers } = cut, t = f - shot.at, dt = f - shot.touch, pressing = step.action === 'press';
+    const { step, view, info, entry, lens, box, shot, words, say, target, layers } = cut, t = f - shot.at, dt = f - shot.touch, pressing = step.action === 'press';
     const arrive = ramp(f, shot.at + (prev ? 0 : OVERVIEW), shot.land), leave = ramp(f, proofAt, proofAt + 15);
     // the camera comes from the last step's part where this screen has it too, so a cut keeps its place
     const same = prev?.view === view, anchor = prev && info.regions[prev.step.part];
-    const camera = { ...travel(same ? prev.lens : anchor ? destination(info, anchor, prev.step.action) : screen(info), lens, arrive) };
-    const settle = 1 - 0.035 * arrive * (1 - ramp(f, shot.land - 15, shot.touch - 8)), pivot = center(project(box, camera));
+    const from = same ? prev.lens : anchor ? destination(info, anchor, prev.step.action, prev.entry !== prev.lens) : screen(info);
+    // The second move spends the caption's space on the result. The next camera starts at this final pose.
+    const held = entry !== lens, captionEnd = held ? shot.land + 45 : shot.end - 2;
+    const camera = { ...((held && f >= shot.land) ? travel(entry, lens, ramp(f, captionEnd - 6, captionEnd + 12)) : travel(from, entry, arrive)) };
+    const settle = 1 - 0.035 * arrive * (1 - ramp(f, shot.land - 15, held ? shot.land + 10 : shot.touch - 8)), pivot = center(project(box, camera));
     camera.x = mix(pivot.x, camera.x, settle);
     camera.y = mix(pivot.y, camera.y, settle);
     camera.z *= settle;
@@ -104,14 +111,25 @@ async function track(stage, film, { shots }, check) {
     const reach = view.light ? 1.7 : 1;
     shade.style.background = `radial-gradient(ellipse ${px(Math.max(focus.w * 0.69, 410) * reach)} ${px(Math.max(235, focus.h * 0.86) * reach)} at ${px(c.x)} ${px(c.y)},transparent 36%,rgba(4,5,7,.11) 70%,rgba(4,5,7,.88) 132%,#040506fa 185%)`;
     shade.style.opacity = String(prev ? 1 : arrive);
-    scrim.style.background = `linear-gradient(${lens.side === 1 ? 'to right' : 'to left'},#040506 37%,#040506fa 41%,#040506dc 43%,transparent 46%)`;
-    scrim.style.opacity = String(ramp(f, shot.land - 18, shot.land - 7) * (1 - ramp(f, shot.end - 3, shot.end + 10)));
+    scrim.style.background = lens.side
+      ? `linear-gradient(${lens.side === 1 ? 'to right' : 'to left'},#040506 22%,#040506ed 36%,#040506b8 41%,transparent 46%)`
+      : 'linear-gradient(#040506 4%,#040506db 17%,transparent 27%)';
+    scrim.style.opacity = String(ramp(f, shot.land - 18, shot.land - 7) * (1 - ramp(f, captionEnd - 1, captionEnd + 12)));
     app.style.opacity = String(1 - leave);
-    say(f, shot.land - 13, shot.end - 2, lens.side === 1 ? 118 : 1160, 540);
-    const rest = ramp(f, shot.land - 12, shot.land + 3), dim = view.light ? 0.88 * (prev ? 1 : rest) : (step.action === 'inspect' ? 0.12 : 0.58) * rest * (1 - ramp(f, shot.end - 10, shot.end));
+    const above = pressing ? Math.min(350, project(box, lens).y - 145) : 164;
+    say(f, shot.land - 13, captionEnd, lens.side ? (lens.side === 1 ? 118 : 1160) : 960, lens.side ? 540 : above);
+    const rest = ramp(f, shot.land - 12, shot.land + 3), dim = view.light ? 0.88 * (prev ? 1 : rest) : (step.action === 'inspect' && box.h * lens.z >= 220 ? 0.35 : 0.72) * rest * (1 - ramp(f, shot.end - 10, shot.end));
     // on a white app a lit window that slides shows blank page, so it shuts on one part and opens on the next
     const shut = view.light ? Math.max(next ? ramp(f, shot.end - 7, shot.end) : 0, prev ? 1 - ramp(t, 1, 13) : 0) : 0;
     edge(focus, (prev ? 1 : ramp(f, shot.land - 15, shot.land)) * (f < proofAt || view.light ? 1 : 0), 0.68 + 0.31 * down, step.action === 'reveal', dim, shut);
+    show(selection, !!step.highlight);
+    if (step.highlight) {
+      const detail = grow(project(info.regions[step.highlight], camera), 5);
+      const start = held ? captionEnd + 6 : shot.land + 11;
+      const alpha = ramp(f, start, start + 9) * (1 - ramp(f, shot.end - 9, shot.end));
+      Object.assign(selection.style, { width: px(detail.w), height: px(detail.h) });
+      place(selection, detail.x, detail.y, 1, alpha);
+    }
     pointer(actual, pressing ? dt : -80, down);
   }
   return { app, seek, amount, from: grow(project(last.box, last.lens), 14), lifts };
@@ -122,7 +140,7 @@ async function compose(stage, film, brand, check) {
   const clock = plan(film), { frames, shots } = clock, [proof, close] = shots.slice(-2), open = shots[1].at;
   const halo = layer(stage, `inset:0;background:radial-gradient(ellipse 52% 56% at 63% 47%,${key('glow', 8)} 0%,transparent 82%)`);
   const ui = await track(stage, film, clock, check);
-  const title = layer(stage, 'inset:0'), opening = phrase(title, film.title, 'opening');
+  const title = layer(stage, 'inset:0'), drawOpening = overture(title, film.proof), opening = phrase(title, film.title, 'opening');
   const chart = layer(stage, 'inset:0'), draw = evidence(chart, film, proof, ui.from, ui.amount);
   const end = layer(stage, 'inset:0'), closing = phrase(end, film.close, 'closing');
   const mark = await logo(end, brand, { w: 420, h: 84, wide: 700, size: 64, color: WHITE });
@@ -136,7 +154,10 @@ async function compose(stage, film, brand, check) {
     show(chart, f >= proof.at && f < close.at);
     show(end, f >= close.at);
     halo.style.opacity = String(0.68 + 0.32 * ramp(f, proof.at, proof.at + 40));
-    if (f < open) opening(f, 0, open, 960, 540);
+    if (f < open) {
+      drawOpening(f, open);
+      opening(f, -3, open, 960, 540);
+    }
     if (app) ui.seek(f);
     if (f >= proof.at && f < close.at) draw(f);
     if (f >= close.at) {

@@ -25,7 +25,7 @@ The best way to start is to change a film that works: `product-demo init my-film
 
 ## How a film is built
 
-A film plays a title, then your shots in order, then an end card. Captions run over the shots. The background is a blurred copy of your own lifts.
+A film plays a title, then your shots in order, then an end card. Captions run over the shots. The default example uses a dark background with a hint of grain.
 
 - The frame is 1920 x 1080 **stage pixels**. `[0, 0]` is the top left. The finished video is scaled to 1280 x 720, or kept at full size with `--master`.
 - A film runs 10 to 45 seconds, at 30 frames a second. Aim for under 35 seconds.
@@ -90,52 +90,63 @@ Prefer part names. They still fit after you capture again. The cursor's target, 
 
 ### bookends.title
 
-The title sits unlit on the first frame. A horizon rises and lights it. Then the horizon sweeps up and opens the first shot.
+For an original animated illustration, add a [graphic](graphics.md) to an assemble title or any body shot. Keep the real app visible during the demonstration.
+
+The assemble title stages the headline among real components. They settle into their exact positions on the first screen. Start with a level view of the full interface. The older sunrise title uses a rising horizon.
 
 ```json
-{ "style": "sunrise", "D": 3.75, "overlap": 0.7, "text": "Your week, unplanned.", "accent": "unplanned" }
+{ "style": "assemble", "D": 3.25, "overlap": 0.75, "text": "Six loose tasks.", "accent": "loose", "parts": ["task.1", "task.2"] }
 ```
 
 | Key | Needed | Default | What it is |
 |---|---|---|---|
-| `style` | Yes | | `"sunrise"` |
+| `style` | Yes | | `"assemble"` or `"sunrise"` |
+| `parts` | No | | For assemble, up to six distinct named parts from the first shot’s start lift. Use separate items without nesting. |
 | `D` | Yes | | Length in seconds |
 | `text` | Yes | | One line |
 | `accent` | Yes | | The word to colour. It must be in the line exactly once. |
-| `overlap` | No | 0.7 | How long the first shot shows under the sweep. More than 0. |
-| `size`, `y`, `tracking` | No | 152, 480, -0.035 | Text size, height on the stage, and letter spacing. A long title is made smaller to fit. |
-| `rise` | No | `[0, 1.4]` | When the horizon rises. It is made shorter if the title needs more time to be read. |
-| `out` | No | The length of `overlap`, at the end | The sweep |
-| `wipeEase` | No | `bezier(0.5,0,0.85,0.625)` | The sweep's ease |
-| `from`, `to` | No | 1092, 850 | Height of the horizon before and after it rises |
-| `unlit` | No | 0.17 | How visible the unlit title is |
-| `dimFrom`, `dim` | No | 0.62, 0.5 | How dark the background is before and after the rise |
+| `overlap` | No | 0.7 | How long the first shot and the title share the frame. More than 0. |
+| `size`, `y`, `tracking` | No | 152, 540, −0.056 | Text size, centre height and letter spacing. Sunrise uses 152, 480, −0.035. A long title shrinks to fit. |
+| `rise` | No | `[0, 0.78]` for assemble, `[0, 1.4]` for sunrise | The entrance can shorten to leave time to read. Assemble caps the duration at 0.78 seconds. |
+| `out` | No | The final `overlap` seconds | When the title leaves and the components settle into the first screen |
+| `wipeEase` | No | `expoIn` for assemble, `bezier(0.5,0,0.85,0.625)` for sunrise | The title’s exit curve |
+| `dimFrom`, `dim` | No | 0, 0 for assemble, 0.62, 0.5 for sunrise | How dark the background is before and after the rise |
+| `from`, `to` | No | 1092, 850 | Sunrise only. Height of the horizon before and after it rises. |
+| `unlit` | No | 0.17 | Sunrise only. How visible the unlit title is. |
 
 ### bookends.end
 
-The logo settles, the cursor clicks the button, and the address types on. The words and the logo come from [brand.json](#brandjson).
+A short signature holds the logo and any fine print. To carry proof from the last screen, add `"proof": {"text":"Six jobs planned", "accent":"Six", "from":"total"}`. Use your measured result and a named part from the last shot's end lift. An icon gets the product name beside it. A wide wordmark stands alone. For a real destination, use 4.2 seconds or more to show the button and address too. The words and the logo come from [brand.json](#brandjson).
 
 ```json
-{ "style": "horizon", "D": 4.65 }
+{ "style": "signature", "D": 2.4 }
 ```
 
 | Key | Needed | Default | What it is |
 |---|---|---|---|
-| `style` | Yes | | `"horizon"` |
-| `D` | Yes | | Length, 4.2 to 5 seconds |
-| `logoY`, `logoW` | No | 330, 620 | Centre height of the logo, and the width of its box. The box is 200 high, and the logo is fitted inside it. |
-| `buttonY`, `buttonSize` | No | 520, 54 | Centre height of the button, and its text size |
-| `urlY`, `urlSize` | No | 668, 52 | Centre height of the address, and its text size |
-| `rise` | No | `[0, 1.2]` | The horizon rises |
-| `logo` | No | `[0.3, 0.7]` | The logo arrives |
-| `buttonIn` | No | `[1.1, 0.35]` | The button arrives |
-| `glide`, `click` | No | `[1.5, 0.5]`, 2.05 | The cursor's move, and its click |
-| `pointerFrom` | No | `[1500, 1010]` | Where the cursor starts |
-| `urlType` | No | `[2.4, 1.2]` | The address types on. It is faster on a card shorter than 4.6 s. |
-| `from`, `to`, `dim` | No | 1090, 820, 0 | The horizon's height before and after, and how dark the background is |
-| `overlap` | No | 0 | It can only be 0. Nothing follows the end card. |
+| `style` | Yes | | `"signature"` or `"horizon"` |
+| `D` | Yes | | Length in seconds. Signature takes 2–5. Horizon takes 4.2–5. |
+| `proof` | No | | Short signature only. One verified result in `text` (up to 30 characters), one exact `accent` and optional source part `from`. The logo centers at 420 by default. Keep `logoY` between 180 and 570. |
+| `graphic` | No | | A short signature can bring back an [illustration](graphics.md) behind the brand. Keep the last second still. |
+| `logoY`, `logoW` | No | 540, 770 for a short signature | Centre height and box width. A longer signature uses 378, 770. Horizon uses 330, 620. All logo boxes are 200 high. |
+| `logo` | No | `[0.14, 0.77]` for a short signature, `[0.3, 0.7]` otherwise | The logo arrives |
+| `dim` | No | 0 | How dark the background is |
+| `overlap` | No | 0 | Nothing follows the end card. |
 
-Both bookends also take `beats`, but they are not needed: the bookends already bring their own.
+The remaining keys apply to cards lasting at least 4.2 seconds.
+
+| Key | Default | What it is |
+|---|---|---|
+| `buttonY`, `buttonSize` | 586, 54 for signature, 520, 54 for horizon | Centre height of the button and its text size |
+| `urlY`, `urlSize` | 755, 52 for signature, 668, 52 for horizon | Centre height of the address and its text size |
+| `rise` | `[0, 1.2]` | The logo or horizon rises |
+| `buttonIn` | `[1.1, 0.35]` | The button arrives |
+| `glide`, `click` | `[1.5, 0.5]`, 2.05 | The cursor’s move and click |
+| `pointerFrom` | `[1500, 1010]` | Where the cursor starts |
+| `urlType` | `[2.4, 1.2]` | The address types on. It is faster on a card shorter than 4.6 seconds. |
+| `from`, `to` | 1090, 820 | Horizon only. Height of the horizon before and after it rises. |
+
+Both bookends supply their own `beats`. You can override them.
 
 ## captions
 
@@ -269,9 +280,11 @@ The default entrance is `rise`. The default exit is the same as the entrance.
 |---|---|
 | `pointer` | The cursor. See below. |
 | `lights` | Dims the card and lights the parts you name. See below. |
-| `swaps` | A list of `{ "region", "at", "dur" }`. More parts of the end lift that switch on, each at its own time. The old state is hidden where the part was in the start lift too, if you use its part name. |
+| `swaps` | Each `{ "region", "at", "dur" }` switches one region to the end state halfway through its span. Add `"from": "task.1"` to move that part from the start lift to a named destination on the end lift. The destination appears and the tick sounds at the end of the move. Use each source once. |
 | `covers` | A list of `{ "region", "until", "fade" }`. Hides a part until a time. Use it for a figure that would give away the result. `fade` is 0.2 by default. |
 | `draw` | `{ "region", "at", "dur", "ease" }`. Uncovers a region from left to right, such as a chart. |
+| `typing` | `{ "part", "text", "at", "dur" }`. Appends a short suffix to a real field in the starting screen. Include any leading space. Finish before `pacing.reveal` and reveal the full field. Use only input the user actually typed. |
+| `tint` | `{ "region", "at", "color" }`. Fades in a subtle fill with a fixed left edge over one result. It tracks the camera and holds until the cut. Omit `color` to use the brand accent. |
 | `reveal` | `{ "region" }`. The area that changes in the reveal. It wins over the shot's `regions.row`. |
 | `marks` | `{ "pad", "from", "arm", "width" }`. Four brackets that close in on the focus region. Defaults: 18, 1.35, 34, 4. Set `pacing.marks` as well. |
 | `burst` | Small ticks that fly out from the focus region. `top` (3) and `side` (1) are how many. `delay` (0.04) counts from the start of the reveal, or set `at`. Also `dur` (0.34), `len` (34), `width` (5), `gap` (22) and `travel` (56). |
@@ -286,7 +299,7 @@ The default entrance is `rise`. The default exit is the same as the entrance.
 | Key | Needed | What it is |
 |---|---|---|
 | `from` | Yes | `[x, y]` where it starts, in stage pixels. It may be off the stage. |
-| `to` | Yes | The part it goes to |
+| `to` | Yes | The part it goes to. A click before the reveal uses its position on the starting screen when both screens have the named part. |
 | `glide` | Yes | Span of the move |
 | `click` | No | When it clicks |
 | `press` | No | The part that dips when clicked |
@@ -376,26 +389,26 @@ The eases, and a few habits, for the whole film.
 
 ## background
 
-A blurred blow-up of your own lifts, drifting slowly.
+Use `{ "type": "ink", "base": "#060709" }` for a dark field with a hint of your accent colour. Both styles take `grain` and `vignette`. The lift and camera settings only affect `blowup`, which uses a drifting copy of your lifts.
 
 | Key | Default | What it is |
 |---|---|---|
-| `type` | Needed | `"blowup"` |
+| `type` | Needed | `"ink"` or `"blowup"` |
 | `base` | Needed | The colour under everything, as `#rrggbb` or a CSS function such as `rgb(6, 10, 7)`. Use a very dark one. |
-| `lifts` | Needed | One or more lift names, side by side. They repeat to fill the frame. |
+| `lifts` | Only for blowup | One or more lift names, side by side. They repeat to fill the frame. |
 | `gap` | 8 | Space between them, 0 or more |
 | `scale` | 2.6 | How much they are blown up |
 | `blur`, `brightness`, `saturate` | 30, 0.32, 0.8 | |
 | `anchor` | Their middle | `[x, y]`, the point that sits in the middle of the stage |
 | `drift` | 50 | Size of the slow circle it moves in, in stage pixels |
 | `parallax`, `zoomParallax` | 0.15, 0.12 | How much it follows the camera |
-| `vignette` | 0.45 | How dark the corners are |
+| `vignette` | 0.32 for ink, 0.45 for blowup | How dark the corners are. Set it to 0 to leave them alone. |
 | `grain` | None | `{ "amp", "fps", "seed" }`, film grain. Try `{ "amp": 3, "fps": 15, "seed": 5 }`. |
 
 ## brand.json
 
 ```json
-{ "name": "Tasklorn", "logo": "logo.svg", "accent": "#86cf4c", "url": "tasklorn.example", "button": "Plan your week", "fine": false }
+{ "name": "Tasklorn", "logo": "logo.svg", "accent": "#abf772", "url": "tasklorn.example", "button": "Plan your week", "fine": false }
 ```
 
 | Key | Needed | What it is |
@@ -450,7 +463,7 @@ A blurred blow-up of your own lifts, drifting slowly.
 | `CAPTION_OVERLAP` | Two captions are up at once in the same place. End one before the next, or move one with `at`. |
 | `ACCENT_DARK` | The brand colour cannot be seen on black. Use a brighter one. |
 | `PHONE_LEGIBLE` | The title or a caption is too small on a phone. Use 77 stage pixels or more. |
-| `END_HOLD` | The end card needs 1 second of rest after the address has typed on |
+| `END_HOLD` | Leave one still second after the logo settles on a short signature, or after the click and address finish on a longer card |
 | `SONG_MISSING`, `SONG_RANGE`, `OFF_BEAT` | The film and its song do not agree. See [music.md](music.md#codes). |
 | `HIGHLIGHT_SPILL` | A light covers part of a neighbour. Lower `lights.pad`, or name a tighter part. |
 

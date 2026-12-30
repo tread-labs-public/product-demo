@@ -45,7 +45,7 @@ export function overScenes(scenes, lengths, T) {
   return { starts, problems };
 }
 
-/** The mixer's voice from recordings and the scenes they belong to: { pieces, speech, problems }. */
+/** The mixer's pieces include padding. The spoken line times exclude it. */
 export async function placeLines(files, scenes, T) {
   const rate = 12000, spans = [];
   for (const file of files) {
@@ -58,5 +58,6 @@ export async function placeLines(files, scenes, T) {
   const { starts, problems } = overScenes(scenes, spans.map((s) => s.at(-1)[1] - s[0][0]), T);
   if (problems.length) return { problems };
   return { problems, speech: spans.flatMap((s, i) => s.map(([a, b]) => [a - s[0][0] + starts[i], b - s[0][0] + starts[i]])),
+    lines: spans.map((s, i) => ({ at: starts[i], until: starts[i] + s.at(-1)[1] - s[0][0] })),
     pieces: files.map((file, i) => { const from = Math.max(0, spans[i][0][0] - 0.03); return { file, from, to: spans[i].at(-1)[1] + 0.15, at: starts[i] - (spans[i][0][0] - from) }; }) };
 }

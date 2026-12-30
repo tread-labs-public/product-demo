@@ -9,6 +9,8 @@
       "target": { "testid": "app" },
       "parts": {
         "tasks": { "testid": "tasks" },
+        "task": { "css": ".inbox li", "all": true },
+        "row": { "css": ".day", "all": true },
         "plan": { "role": "button", "name": "Plan my week" }
       }
     },
@@ -19,7 +21,9 @@
       "target": { "testid": "app" },
       "parts": {
         "plan": { "role": "button", "name": "Planned" },
+        "empty": { "css": ".empty" },
         "lanes": { "testid": "lanes" },
+        "row": { "css": ".day", "all": true },
         "stone": { "css": ".fresh", "all": true },
         "load": { "testid": "load" }
       }

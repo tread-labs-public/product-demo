@@ -142,3 +142,15 @@ test('the numbers: values with their units, shares that fill the line, bars agai
   assert.ok(series({ items: items(3, 3), unit: '' }).points.every(([, y]) => y === 120), 'a flat trend is level');
   assert.ok(series({ items: items(0, 0), unit: '' }).bars.every((v) => v === 0));
 });
+
+test('only a reveal can frame one of its own details, only an inspection can trim the reading hold', () => {
+  assert.deepEqual(codes(edit('steps.1.highlight', 'job.2'), INDEX), []);
+  assert.ok(codes(edit('steps.1.highlight', 'total'), INDEX).includes('PRO_MAX_FRAMING'));
+  assert.ok(codes(edit('steps.1.highlight', 'missing'), INDEX).includes('SPEC_REGION_MISSING'));
+  assert.ok(codes(edit('steps.0.highlight', 'job.1'), INDEX).includes('SPEC_SCHEMA'));
+  assert.ok(codes(edit('steps.0.hold', -1)).includes('SPEC_SCHEMA'));
+  assert.ok(codes(edit('steps.2.hold', -16)).includes('SPEC_SCHEMA'));
+  const shorter = edit('steps.2.hold', -15);
+  assert.deepEqual(codes(shorter, INDEX), []);
+  assert.equal(plan(shorter).frames, plan(FILM).frames - 15);
+});
