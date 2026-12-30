@@ -1,6 +1,6 @@
 // Lifted parts inside a film: loading a lift set, finding named regions, region masks, the digit roll and each part's
 // app surface. DOM only; every setter is a pure function of its arguments.
-import { loadPart } from './mount.mjs';
+import { TYPED, loadPart } from './mount.mjs';
 
 // A lift set behind its report: a missing report or part, or a report that recorded failures, throws. part(host, name)
 // mounts one part; degraded lists the parts that fell back to their reference image.
@@ -21,7 +21,8 @@ export async function loadLifts(base) {
 }
 
 // The element a lift marked as part `name`. { part, text } names a word inside a part's running text: a DOM Range over
-// the one place the part's shown text reads `text` (spaces collapsed). No match, or more than one, throws.
+// the one place the part's shown text reads `text` (spaces collapsed). Words in a field give the whole field: the letters
+// in it have no boxes of their own. No match, or more than one, throws.
 export function region(root, name) {
   if (name && typeof name === 'object') return textRange(region(root, name.part), name.text, `part "${name.part}"`);
   const n = root.querySelector(`[data-lift-part~="${name}"]`);
@@ -31,13 +32,16 @@ export function region(root, name) {
 function textRange(node, text, label = 'the part') {
   const at = []; // every shown character of node's text as [text node, offset]; a run of spaces is one
   let s = '';
-  const walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
-  for (let t = walk.nextNode(); t; t = walk.nextNode()) {
-    if (!t.parentElement?.getClientRects().length) continue; // hidden: display none
-    for (let i = 0; i < t.data.length; i += 1) {
-      const sp = /\s/.test(t.data[i]);
+  const field = (n) => /^(input|textarea)$/.test(n?.localName);
+  const walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  for (let t = walk.currentNode; t; t = walk.nextNode()) {
+    const el = t.nodeType === 3 ? t.parentElement : t;
+    if (!el?.getClientRects().length) continue; // hidden: display none
+    const data = t.nodeType === 3 ? (field(el) ? '' : t.data) : field(t) && TYPED.test(t.type) ? ` ${t.value} ` : '';
+    for (let i = 0; i < data.length; i += 1) {
+      const sp = /\s/.test(data[i]);
       if (sp && (!s || s.endsWith(' '))) continue;
-      s += sp ? ' ' : t.data[i];
+      s += sp ? ' ' : data[i];
       at.push([t, i]);
     }
   }
@@ -49,8 +53,8 @@ function textRange(node, text, label = 'the part') {
   }
   const [a, z] = [at[hits[0]], at[hits[0] + want.length - 1]];
   const range = document.createRange();
-  range.setStart(a[0], a[1]);
-  range.setEnd(z[0], z[1] + 1);
+  if (field(a[0])) range.setStartBefore(a[0]); else range.setStart(a[0], a[1]);
+  if (field(z[0])) range.setEndAfter(z[0]); else range.setEnd(z[0], z[1] + 1);
   return range;
 }
 
@@ -85,8 +89,8 @@ export function setMask(host, regions, invert = false) {
 }
 
 // A text element -> one clipped column per character of `to`; digit columns hold 3 turns of 0-9 so each
-// rolls from its `from` digit past one full turn to its `to` digit (position d0 + n x progress, in line
-// heights). The element must read `from` or `to`, and both strings must share their non-digit characters.
+// rolls from its `from` digit past one full turn to its `to` digit (position d0 + n x progress, in
+// steps). The element must read `from` or `to`, and both strings must share their non-digit characters.
 // Fonts with kerning or digits of unequal width: each column is held at its character's own width in `to`.
 // Throws if the split still moves the text.
 export function rollDigits(node, ...ends) {
@@ -112,6 +116,7 @@ export function rollDigits(node, ...ends) {
   const lh = parseFloat(getComputedStyle(node).lineHeight) || line.offsetHeight;
   line.remove();
   node.style.lineHeight = `${lh}px`;
+  const step = Math.ceil(lh); // whole pixels: at a fraction, Chrome draws a digit further down the strip off its line
   const cols = [];
   [...to].forEach((ch, i) => {
     const col = document.createElement('span');
@@ -121,7 +126,7 @@ export function rollDigits(node, ...ends) {
     if (/\d/.test(ch)) {
       for (let k = 0; k < 30; k += 1) {
         const d = document.createElement('span');
-        d.style.display = 'block';
+        d.style.cssText = `display:block;height:${step}px`;
         d.textContent = String(k % 10);
         strip.append(d);
       }
@@ -142,7 +147,7 @@ export function rollDigits(node, ...ends) {
   if (moved() || (was && Math.abs(after.width - before.width) > 0.5)) {
     throw new Error(`ROLL_SPLIT: "${to}" cannot roll without moving its text, as when part of it is set in another size or it wraps. Name a part that holds only the number, or use a pop or rack reveal`);
   }
-  return { lh, cols };
+  return { step, cols };
 }
 
 // Any CSS colour the browser takes (oklch and color() too) as [r, g, b, alpha 0 to 1].

@@ -151,5 +151,5 @@ async function compose(stage, film, brand, check) {
   const beats = shots.map(({ id, step, still }) => ({ name: id, eye: eye[id] ?? `${step.action} ${step.part}: ${step.caption.join(' ')}`, f: still }));
   beats.splice(1, 0, { name: 'screen', eye: 'the whole screen, before the camera moves in', f: open + OVERVIEW - 3 });
   const { chrome, platform } = ui.lifts.report;
-  return { duration: frames / FPS, fps: FPS, seek, beats, poster: clock.hit, cues: score(film, clock), degraded: ui.lifts.degraded, lift: chrome ? { chrome, platform } : null };
+  return { duration: frames / FPS, fps: FPS, seek, beats, poster: shots.find(({ id }) => id === 'proof').still, cues: score(film, clock), degraded: ui.lifts.degraded, lift: chrome ? { chrome, platform } : null };
 }

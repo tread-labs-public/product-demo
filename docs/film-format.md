@@ -48,7 +48,7 @@ There are three clocks, all in seconds:
 **Region:** a place on a lift. It is one of:
 
 - `"plan"`: a part you named in `capture.json`. For a part with `"all": true`, use `"row.1"`, `"row.2"` and so on.
-- `{ "part": "note", "text": "two days" }`: some words inside a part. They must appear there exactly once.
+- `{ "part": "note", "text": "two days" }`: some words inside a part. They must appear there exactly once. Words typed into a field stand for the whole field.
 - `{ "x": 0, "y": 0, "w": 640, "h": 332 }`: a box in the lift's own CSS pixels.
 - `null`: the whole lift, where allowed. This is the whole lift even in a shot with a `crop`, so there name the same region as the crop.
 
@@ -442,7 +442,7 @@ A blurred blow-up of your own lifts, drifting slowly.
 | `SPEC_REGION_MISSING` | The lift has no such part, the part does not hold those words, or it has no size in the end lift, so there is nothing to show |
 | `SPEC_REGION_AMBIGUOUS` | The words are in the part more than once. Use a longer piece of the text. |
 | `SPEC_STATES_MISALIGNED` | A shot's two lifts are not the same size |
-| `SPEC_ROLL_TEXT` | `roll` does not match the text in the app, or more than the digits differ |
+| `SPEC_ROLL_TEXT` | `roll` does not match the text in the app, more than the digits differ, or the part is a field someone types in |
 | `LAUNCH_LENGTH` | The film is under 10 or over 45 seconds |
 | `EASE_LINEAR` | An entrance must slow down as it lands, an exit must speed up, and nothing may be linear |
 | `CAPTION_READ` | The title or a caption is gone before anyone can read it |

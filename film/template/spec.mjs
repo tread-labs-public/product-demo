@@ -5,7 +5,7 @@ export function buildIndex(report, parts) {
     const p = parts[name];
     if (!p) continue;
     lifts[name] = { mode: r.mode, w: p.size.w, h: p.size.h,
-      regions: Object.fromEntries(Object.entries(p.parts || {}).map(([k, v]) => [k, { ...v.box, text: v.text ?? '', minTextPx: v.minTextPx ?? null }])) };
+      regions: Object.fromEntries(Object.entries(p.parts || {}).map(([k, v]) => [k, { ...v.box, text: v.text ?? '', tag: v.tag, minTextPx: v.minTextPx ?? null }])) };
   }
   return { failures: report.failures || [], lifts };
 }

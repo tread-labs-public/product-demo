@@ -6,7 +6,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MUSIC, audioArgs, averageChain, captureAll, clearDead, clearStills, encodeLive, explain, kFor, maxShift, musicChain, opaquePng, readJson, runsOfK, sampleTime, serve, shares, splitByK } from './render.mjs';
+import { MUSIC, audioArgs, averageChain, captureAll, clearDead, clearStills, encodeLive, explain, jpegSize, kFor, maxShift, musicChain, opaquePng, partsOf, readJson, sampleTime, serve } from './render.mjs';
 import { synth, wav } from './film/template/sfx.mjs';
 
 const FFMPEG = process.env.FFMPEG || 'ffmpeg', FFPROBE = process.env.FFPROBE || 'ffprobe';
@@ -53,47 +53,14 @@ test('maxShift: the furthest any edge moved, and a box that is not there at both
   assert.equal(maxShift([], []), 0);
 });
 
-test('split by summed K: contiguous ranges cover every frame once, each within one max K of the mean', () => {
-  const ks = [8, 8, 8, 8, 1, 1, 1, 1, 2, 2, 4, 8, 8, 1, 1, 1];
-  const total = ks.reduce((x, y) => x + y, 0);
-  for (const jobs of [1, 2, 3, 6, 16, 40]) {
-    const r = splitByK(ks, jobs);
-    assert.ok(r.length >= 1 && r.length <= Math.min(jobs, ks.length), `${jobs} jobs: ${r.length} ranges`);
-    assert.equal(r[0][0], 0);
-    assert.equal(r.at(-1)[1], ks.length);
-    r.forEach(([lo, hi], j) => { assert.ok(hi > lo); if (j) assert.equal(lo, r[j - 1][1]); });
-    for (const [lo, hi] of r) assert.ok(ks.slice(lo, hi).reduce((x, y) => x + y, 0) <= total / jobs + 8, `${jobs} jobs: [${lo}, ${hi})`);
-  }
-});
-
-test('shares: every frame once, 8 ranges a job dealt in turn, so a slow stretch of the film is every worker\'s', () => {
-  const ks = Array.from({ length: 480 }, (_, i) => [8, 8, 8, 1, 2, 4][i % 6]);
-  const total = ks.reduce((x, y) => x + y, 0);
-  for (const jobs of [1, 2, 6, 7]) {
-    const s = shares(ks, jobs);
-    assert.equal(s.length, jobs);
-    const all = s.flat().sort((a, b) => a[0] - b[0]);
-    assert.equal(all.length, jobs * 8);
-    assert.equal(all[0][0], 0);
-    assert.equal(all.at(-1)[1], ks.length);
-    all.forEach(([lo, hi], j) => { assert.ok(hi > lo); if (j) assert.equal(lo, all[j - 1][1]); });
-    s.forEach((share, w) => share.forEach((r, c) => assert.deepEqual(r, all[c * jobs + w], `job ${w} has every ${jobs}th range`)));
-    for (const share of s) {
-      const sum = share.reduce((x, [lo, hi]) => x + ks.slice(lo, hi).reduce((y, k) => y + k, 0), 0);
-      assert.ok(Math.abs(sum - total / jobs) <= 8 * 8, `${jobs} jobs: a share of ${sum} sub-frames, the even one is ${total / jobs}`);
-    }
-  }
-  // frames 120..239 as a slow shot
-  const slow = shares(ks, 6).map((share) => share.reduce((x, [lo, hi]) => x + Math.max(0, Math.min(hi, 240) - Math.max(lo, 120)), 0));
-  assert.equal(slow.reduce((x, y) => x + y, 0), 120);
-  for (const n of slow) assert.ok(n >= 10 && n <= 30, `slow frames per worker ${slow}`);
-  assert.deepEqual(shares([4, 4, 4], 6), [[[0, 1]], [[1, 2]], [[2, 3]]], 'fewer frames than jobs: a worker a frame');
-});
-
-test('sample runs split on changes inside the assigned range only', () => {
-  const ks = [4, 4, 2, 2, 1, 4, 4];
-  assert.deepEqual(runsOfK(ks, 1, 6), [[1, 2], [2, 4], [4, 5], [5, 6]]);
-  assert.deepEqual(runsOfK(ks, 2, 2), []);
+test('partsOf: every frame once, in order, one K a part, and no part long', () => {
+  const ks = Array.from({ length: 400 }, (_, i) => [1, 1, 1, 2, 8, 8, 4][Math.floor(i / 23) % 7]), parts = partsOf(ks);
+  assert.deepEqual([parts[0].lo, parts.at(-1).hi], [0, 400]);
+  parts.forEach(({ lo, hi, k }, i) => {
+    if (i) assert.equal(lo, parts[i - 1].hi);
+    assert.ok(hi > lo && (hi - lo) * k <= 48 && ks.slice(lo, hi).every((x) => x === k), `[${lo}, ${hi}) x ${k}`);
+  });
+  assert.deepEqual(partsOf([4, 4, 2, 1, 1, 1], 2), [{ lo: 0, hi: 1, k: 4 }, { lo: 1, hi: 2, k: 4 }, { lo: 2, hi: 3, k: 2 }, { lo: 3, hi: 5, k: 1 }, { lo: 5, hi: 6, k: 1 }]);
 });
 
 test('averaging each sample once matches the original eight-sample encode', () => {
@@ -171,6 +138,12 @@ test('mixed RGB and RGBA subframes keep the full frame count', () => {
   assert.equal(decoded.length, 3 * 16 * 16 * 3);
 });
 
+test('jpegSize reads the frame header, and nothing else passes for one', () => {
+  const jpeg = execFileSync(FFMPEG, ['-v', 'error', '-f', 'lavfi', '-i', 'color=red:s=64x36', '-frames:v', '1', '-c:v', 'mjpeg', '-f', 'image2pipe', '-']);
+  assert.deepEqual(jpegSize(jpeg), [64, 36]);
+  for (const bad of [Buffer.alloc(0), jpeg.subarray(0, 12), Buffer.alloc(64), Buffer.from('ffd8ffe00000', 'hex')]) assert.equal(jpegSize(bad), null);
+});
+
 // http.request sends the path as it is written; fetch would fold the dots away first.
 const get = (port, path, host = `127.0.0.1:${port}`) => new Promise((ok, no) => {
   request({ host: '127.0.0.1', port, path, headers: { host } }, (res) => { let body = ''; res.on('data', (d) => { body += d; }).on('end', () => ok({ status: res.statusCode, body, headers: res.headers })); }).on('error', no).end();
@@ -241,23 +214,33 @@ test('a file the system refuses is OUT_WRITE, not a fault in the program', () =>
   assert.match(explain(new Error('x')), /^UNEXPECTED: /);
 });
 
-test('a worker that hangs is replaced, and its finished parts are neither made nor handed on again', { timeout: 60_000 }, async () => {
+test('workers take the parts in turn; one that hangs is replaced, and only what it had in hand is made again', { timeout: 60_000 }, async () => {
   const dir = temp(), program = join(dir, 'worker.mjs'), log = join(dir, 'log'), handed = [];
-  writeFileSync(program, `import { appendFileSync, readFileSync } from 'node:fs';
-    const { parts } = JSON.parse(readFileSync(process.argv[3], 'utf8'));
-    appendFileSync(${JSON.stringify(log)}, parts.map((p) => p.lo).join() + '\\n');
-    console.log('part ' + parts[0].lo);
-    if (parts.length > 1) setInterval(() => {}, 1000);`);
+  // As render.mjs: a part is announced after the next one is asked for. The first worker to get part 4 hangs on it.
+  writeFileSync(program, `import { appendFileSync, existsSync, writeFileSync } from 'node:fs';
+    import { createInterface } from 'node:readline';
+    let before = '';
+    console.log('next');
+    for await (const line of createInterface({ input: process.stdin })) {
+      const { lo } = JSON.parse(line);
+      appendFileSync(${JSON.stringify(log)}, lo + ' ');
+      if (lo === 4 && !existsSync(${JSON.stringify(join(dir, 'hung'))})) { writeFileSync(${JSON.stringify(join(dir, 'hung'))}, ''); setInterval(() => {}, 1000); await new Promise(() => {}); }
+      if (before) console.log(before);
+      before = 'part ' + lo;
+      console.log('next');
+    }
+    if (before) console.log(before);`);
   try {
-    await captureAll([[[0, 4], [4, 8]]], Array(8).fill(1), {}, dir, (part) => handed.push(part.lo), { program, limit: 1500 });
-    assert.deepEqual([handed, readFileSync(log, 'utf8')], [[0, 4], '0,4\n4\n']);
+    const parts = [0, 2, 4, 6].map((lo) => ({ lo, hi: lo + 2, k: 1 }));
+    await captureAll(1, parts, {}, dir, (part) => handed.push(part.lo), { program, limit: 1500 });
+    assert.deepEqual([handed, readFileSync(log, 'utf8')], [[0, 2, 4, 6], '0 2 4 2 4 6 ']);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('an encoder that stops taking frames ends the render with a reason', { timeout: 60_000 }, async () => {
-  const dir = temp(), seg = join(dir, 'seg.mkv'), pipe = join(dir, 'never');
+  const dir = temp(), seg = join(dir, 'seg.yuv'), pipe = join(dir, 'never');
   try {
-    execFileSync(FFMPEG, ['-v', 'error', '-f', 'lavfi', '-i', 'color=black:s=640x360:r=30', '-frames:v', '30', '-pix_fmt', 'yuv420p', '-c:v', 'ffv1', seg]);
+    execFileSync(FFMPEG, ['-v', 'error', '-f', 'lavfi', '-i', 'color=black:s=640x360:r=30', '-frames:v', '30', '-pix_fmt', 'yuv420p', '-f', 'rawvideo', seg]);
     execFileSync('mkfifo', [pipe]); // an input nobody ever writes to
     const film = { w: 640, h: 360, fps: 30, frames: 30, key: 'seg', at: async () => ({ seg, lo: 0, hi: 30 }) };
     await assert.rejects(encodeLive({ ...film, args: ['-f', 's16le', '-i', pipe, join(dir, 'x.mp4')], limit: 1000 }), /FFMPEG_FAILED: the encoder took nothing for 1 s/);
@@ -290,7 +273,7 @@ test('a project whose out folder is a link is refused, and nothing behind the li
 });
 
 // The title, the hero and the end card, at one capture scale and two samples a frame, so it stays quick.
-test('a real film: its length, size and sound, no blank frame, and the same frames from a second render', { timeout: 900_000 }, () => {
+test('a real film: its length, size and sound, no blank frame, and the same picture from a second render', { timeout: 900_000 }, () => {
   const dir = temp();
   try {
     cpSync(PROJECT, dir, { recursive: true });
@@ -320,7 +303,15 @@ test('a real film: its length, size and sound, no blank frame, and the same fram
     const md5 = (text) => text.split('\n').filter((l) => /^0,/.test(l));
     assert.equal(md5(first).length, 302);
     assert.ok(new Set(md5(first).map((l) => l.split(',').at(-1))).size > 200, 'the film moves');
-    assert.deepEqual(md5(render()), md5(first));
+    const kept = join(dir, 'first.mp4');
+    cpSync(join(dir, 'out/film.mp4'), kept);
+    const second = md5(render());
+    if (process.platform !== 'darwin') assert.deepEqual(second, md5(first));
+    else { // a Mac's GPU puts the layers together, and may round a pixel by 1 level: the same to the eye, not to a hash
+      const { stderr } = spawnSync(FFMPEG, ['-hide_banner', '-i', kept, '-i', join(dir, 'out/film.mp4'), '-lavfi', '[0:v][1:v]psnr', '-f', 'null', '-'], { encoding: 'utf8' });
+      const [, worst] = /PSNR.* min:(\S+)/.exec(stderr);
+      assert.ok(worst === 'inf' || Number(worst) > 42, `the worst frame of the second render: ${worst} dB`);
+    }
     assert.ok(!readdirSync(join(dir, 'out')).some((f) => f.startsWith('.work')));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

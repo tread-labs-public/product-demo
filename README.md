@@ -4,9 +4,9 @@
 
 Enter a public GitHub repository as `owner/name` or paste its root URL, such as `https://github.com/vitejs/vite`. Choose a style and click **Create storyboard**. Edit the scenes and add a screenshot, music or voiceover. Press **Play** to check the mix, then click **Render film**. In the review player, click **Download**.
 
-The [browser studio](web/README.md) reads the project description, file names, interface text and available screenshots. It never runs the repository. Drafts and comments stay in this browser.
+The [browser studio](https://github.com/tread-labs-public/product-demo/blob/main/web/README.md) reads the project description, file names, interface text and available screenshots. It never runs the repository. Drafts and comments stay in this browser.
 
-[![Product Demo Studio with five storyboard scenes and controls for the headline, timing and color](.github/assets/editor.png)](https://product-demo.testnet.deployontread.com/studio)
+[![Product Demo Studio with five storyboard scenes and controls for the headline, timing and color](https://github.com/tread-labs-public/product-demo/raw/main/.github/assets/editor.png)](https://product-demo.testnet.deployontread.com/studio)
 
 ## Capture a running app locally
 
@@ -173,7 +173,7 @@ Capture steps really click and type in your app. Do not point them at live data 
 - **Lifts are still.** A lift is one moment of your page. Movement comes from the camera and from switching between lifts, not from your app's own animations.
 - **Some things do not copy.** Content inside an `iframe` or a web component's shadow root is left out, and playing video becomes a still picture.
 - **Captions use the Inter font.** You cannot choose another yet. Text that reads right to left, such as Arabic or Hebrew, can come out in the wrong order.
-- **A final render is slow.** The 16.6-second example took between about 2.5 and 8 minutes, depending on what else the machine was doing, and a draft took from 25 seconds to 2 minutes. That was on an Apple M2 Max with 32 GB of memory. Other machines have not been timed. Render one film at a time: two at once can overload the machine. If you see `worker 2 stopped answering`, it recovers by itself. If a render stops with a timeout, close other heavy programs and run it again.
+- **Render one film at a time.** Two at once can overload the machine. On an Apple M2 Max with 32 GB of memory, the 16.6-second example took 30 to 45 seconds to render, and a 30-second film just under a minute. A draft took 13 to 18 seconds. On a small Linux machine with 2 processor cores and 4 GB of memory, a 30-second film took 4 minutes. If you see `worker 2 stopped answering`, it recovers by itself. If a render stops with a timeout, close other heavy programs and run it again.
 - **No flash check.** Product Demo does not test a film for flashing that can trigger seizures. Check bright, fast changes yourself, above all in `pixel-ember`, which fills the screen with your colour twice.
 - **Listen before you share.** Automated checks cover the length, level and timing of the sound, not how it sounds. A song's beat can be measured wrong. Songs must have four beats in a bar.
 - **Tested on macOS and Linux.** Windows has not been tried. There, a render that hangs or is stopped can leave Chrome running.

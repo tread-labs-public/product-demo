@@ -173,7 +173,7 @@ Errors look like `product-demo: <CODE>: <detail>`. The detail names the step.
 | `APP_MISSING` | The `app` folder is not there, or is not a folder. |
 | `STORAGE_STATE` | The login file cannot be read, or is not a Playwright storage state file. Save it again. |
 | `PAGE_FAILED` | The page did not open, or answered with an error. Check that your app is running. |
-| `LOCATOR_MISSING` | Nothing matched. Check the words, and add a `wait` before the step if the page is slow. If your login expired, you may be on the sign-in page. |
+| `LOCATOR_MISSING` | Nothing matched. A part is looked for inside its `target` only. Check the words, and add a `wait` before the step if the page is slow. If your login expired, you may be on the sign-in page. |
 | `LOCATOR_AMBIGUOUS` | More than one element matched. Use a `testid` or a closer `css`. For a part, you can add `"all": true` to keep every match. |
 | `STEP_FAILED` | The step could not be done. The detail holds the reason. |
 | `STEP_TIMEOUT` | A step took more than two minutes. The page may be stuck in a loop. Check that it still answers in a normal browser. |
@@ -189,7 +189,7 @@ In npm version 0.1.0, a form control with `name="style"` or `id="style"` can hid
 
 ### Other common causes of a failed or odd lift
 
-- **The element keeps changing.** Tickers, spinners, clocks and playing video cannot be copied. Lift a calmer element, or a state where they have stopped.
+- **The element keeps changing.** `lift` waits up to 15 seconds for an animation to end. Tickers, spinners, clocks and playing video never do, and cannot be copied. The message names the part that moves. Lift a calmer element, or a state where it has stopped.
 - **It is cut off.** If a scrolling parent hides part of the element, use a taller `viewport`.
 - **It is a WebGL canvas.** It may come out blank. You get a warning.
 - **It says `NaN`, `undefined` or `Invalid Date`.** You get a warning. Wait for the data to load, then lift.

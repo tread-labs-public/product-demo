@@ -57,7 +57,7 @@ test('the page: no error, the clock and cues Node reads, and the same state forw
   const film = await page.evaluate(() => { const { seek, ...rest } = window.__film; return rest; });
   const clock = plan(FILM);
   assert.equal(film.error, undefined);
-  assert.deepEqual([film.fps, film.duration, film.poster, film.lift, film.degraded], [FPS, clock.frames / FPS, clock.hit, null, []]);
+  assert.deepEqual([film.fps, film.duration, film.poster, film.lift, film.degraded], [FPS, clock.frames / FPS, clock.shots.at(-2).still, null, []]);
   assert.deepEqual(film.cues, score(FILM, clock));
   assert.deepEqual(film.beats.map((b) => b.name), ['title', 'screen', 'step-1', 'step-2', 'step-3', 'proof', 'close']);
   assert.ok(film.beats.every((b) => b.f >= 0 && b.f < clock.frames && b.eye));

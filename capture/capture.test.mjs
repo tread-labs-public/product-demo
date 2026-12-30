@@ -141,6 +141,13 @@ test('a failed run says which step, and keeps the last good lifts', async () => 
   assert.deepEqual((await readdir(dir)).filter((f) => f.startsWith('lifts')), ['lifts'], 'no leftovers');
 });
 
+test('a lift waits for an animation to end, and names one that does not', async () => {
+  const count = (more) => PAGE.replace('</script>', `let k = 0; (function step() { document.querySelector('.note').textContent = ++k; if (${more}) requestAnimationFrame(step); })()</script>`);
+  const report = await capture(await project({ steps: [lift] }, count('performance.now() < 5000')));
+  assert.ok(report.lifts.card.fidelity.pass);
+  await refused(await project({ steps: [lift] }, count('true')), 'STEP_FAILED', /element kept changing[^]*<p class="note"[^>]*> moves/);
+});
+
 test('the login state is used, and its secrets reach no lift and no log', async () => {
   const [cookie, token] = ['c00kie-Value-1234567890', 'eyJ0b2tlbi1mb3ItdGVzdHM.9f8e7d6c5b4a'];
   const dir = await project({ steps: [lift] });

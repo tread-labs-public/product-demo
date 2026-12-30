@@ -1,28 +1,29 @@
 // render.mjs: a project folder's film -> <project>/out: film.mp4 (1280x720) and poster.png, with --master also
 // film-master.mp4 (1920x1080); --draft draft.mp4; --stills one sharp PNG per beat in stills/. cli.mjs runs it.
 //
-//   node render.mjs --project <dir> [--stills | --draft | [--master] [--music <file>] [--voice <file>]] [--jobs N] [--dpr 1.5] [--sub 8]
+//   node render.mjs --project <dir> [--stills | --draft | [--master] [--music <file>] [--voice <file>]] [--jobs N] [--dpr 1] [--sub 8]
 //
 // The page film/<style>.html publishes window.__film = { duration, fps, seek(t), beats, poster, cues, lift, degraded } or
 // { error }, seek pure in t; poster and each beat's f are frame numbers. lift = { chrome, platform } of the machine that
 // lifted the film's parts: rendering on another fails LIFT_PLATFORM_MISMATCH. While it builds, the page may call
 // window.__filmFrame(): the frame as it is then, a PNG in base64 (a layer the film draws once).
-// Each worker captures runs of frames with the same sample count K. The parent feeds completed lossless segments to one
-// encoder per output in frame order. Any failure exits 1 with "product-demo: <CODE>: <detail>".
-import { chromium } from 'playwright-core';
+// The film is cut into parts, runs of frames with the same sample count K, and each worker takes the next one when it is free.
+// The parent feeds finished parts, as raw frames, to one encoder per output in frame order. Any failure exits 1 with "product-demo: <CODE>: <detail>".
 import { createHash } from 'node:crypto';
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { realpathSync, rmSync } from 'node:fs';
+import { createReadStream, realpathSync, rmSync } from 'node:fs';
 import { access, lstat, open, readFile, readdir, mkdir, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { availableParallelism, totalmem } from 'node:os';
 import { basename, dirname, extname, join, resolve, sep } from 'node:path';
+import { createInterface } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
 import { mixFilm, mixFindings } from './audio/mix.mjs';
 import { soundOf } from './audio/soundtrack.mjs';
+import { startChrome } from './capture/chrome.mjs';
 import { readJsonFile } from './capture/json.mjs';
 import { ducks, synth, wav } from './film/template/sfx.mjs';
 import { printable } from './film/template/plain.mjs';
@@ -35,18 +36,21 @@ const MASTER = { w: 1920, h: 1080, crf: 16 };
 const DELIVERY = { w: 1280, h: 720, crf: 20, maxrate: '2.5M', bufsize: '5M' };
 // x264's auto-variance AQ biased to dark blocks (mode 3) at 1.3: the default AQ flattens the dark world's grain into bands.
 const DELIVERY_AQ = ['-aq-mode', '3', '-aq-strength', '1.3'];
-// GPU raster differs by +-1 level on text edges between identical runs, and GPU compositing of the 3D card differs under
-// load: CPU raster and software compositing are identical. The last two drop the 60 Hz frame clock, for speed.
-const CHROME_ARGS = ['--disable-gpu-rasterization', '--disable-gpu-compositing', '--disable-lcd-text', '--disable-frame-rate-limit', '--disable-gpu-vsync',
+// GPU raster differs from the lifts' own text, by up to 8 levels between identical runs, so text is drawn on the CPU. On a
+// Mac the GPU puts the layers together: a quarter faster, and two runs differ by 1 level in a few frames. Elsewhere there may
+// be no GPU, and software compositing is identical. The last two drop the 60 Hz frame clock, for speed.
+const CHROME_ARGS = ['--disable-gpu-rasterization', ...(process.platform === 'darwin' ? [] : ['--disable-gpu-compositing']), '--disable-lcd-text', '--disable-frame-rate-limit', '--disable-gpu-vsync',
   '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1']; // a lift's markup must not reach any other machine, even with a frame the page refuses
 const FFMPEG = process.env.FFMPEG || 'ffmpeg';
 const FFPROBE = process.env.FFPROBE || 'ffprobe';
 const WATCHDOG_MS = 90_000; // a busy machine can take a minute to start Chrome
 const FILM_BUILD_MS = 60_000; // the longest a film page may take to build its __film
 const UNDER_VOICE_DB = -4; // every effect, under a voiceover
-// Memory: a worker (node, its Chrome tree, its ffmpeg) peaks near 2.4 GB at DPR 1.5. Workers may use half of RAM together.
-const workerMB = (dpr) => 2100 + 125 * dpr * dpr;
-const MEMORY_SHARE = 0.5;
+// Memory: a worker (node, its Chrome tree, its ffmpeg) peaks near 1.2 GB at DPR 1 and 2 GB at 1.5. Together they may use half
+// of RAM, or two thirds on Linux, where a render is often all that runs. A container's own limit counts, not its host's RAM.
+const workerMB = (dpr) => 560 + 640 * dpr * dpr;
+const MEMORY_SHARE = process.platform === 'linux' ? 2 / 3 : 0.5;
+const memoryMB = () => Math.min(totalmem(), process.constrainedMemory() || Infinity) / 2 ** 20;
 const KIDS = new Set();
 
 class Fail extends Error {}
@@ -86,35 +90,14 @@ export function maxShift(b0, b1) {
   return d;
 }
 
-/** Contiguous frame ranges [lo, hi), at most one per job, balanced by summed sub-frames (prefix sums). */
-export function splitByK(ks, jobs) {
-  const total = ks.reduce((x, y) => x + y, 0);
+/** The film in order as parts [lo, hi) of one K, at most `most` captures each. A part's ffmpeg averages exactly K samples, so
+ *  none is sent twice. The cuts depend on the film alone: any number of workers draws the same pixels. */
+export function partsOf(ks, most = 48) {
   const out = [];
-  let lo = 0, acc = 0;
-  for (let j = 1; j <= jobs && lo < ks.length; j++) {
-    let hi = lo;
-    while (hi < ks.length && (j === jobs || hi === lo || acc + ks[hi] <= (total * j) / jobs)) acc += ks[hi++];
-    out.push([lo, hi]);
-    lo = hi;
-  }
-  return out;
-}
-
-/** Each job's share of the film: `spread` ranges per job, balanced by K (splitByK) and dealt round the jobs in turn.
- *  Captures in one stretch of a film can cost twice those in the next; dealt out, every worker has some of each. */
-const SPREAD = 8;
-export function shares(ks, jobs, spread = SPREAD) {
-  const out = Array.from({ length: jobs }, () => []);
-  splitByK(ks, jobs * spread).forEach((r, i) => out[i % jobs].push(r));
-  return out.filter((share) => share.length);
-}
-
-/** [lo, hi) cut wherever K changes. */
-export function runsOfK(ks, lo, hi) {
-  const out = [];
-  for (let i = lo; i < hi; i++) {
-    if (i === lo || ks[i] !== ks[i - 1]) out.push([i, i + 1]);
-    else out.at(-1)[1] = i + 1;
+  for (let i = 0; i < ks.length; i++) {
+    const last = out.at(-1);
+    if (last && last.k === ks[i] && (i + 1 - last.lo) * last.k <= most) last.hi = i + 1;
+    else out.push({ lo: i, hi: i + 1, k: ks[i] });
   }
   return out;
 }
@@ -209,8 +192,7 @@ export async function serve(project) {
   return server;
 }
 
-const launchChrome = () => chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' }),
-  headless: true, chromiumSandbox: process.env.PRODUCT_DEMO_NO_SANDBOX !== '1', args: CHROME_ARGS,
+const launchChrome = () => startChrome({ args: CHROME_ARGS,
   handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false /* onStop ends it */ }).catch((e) => fail('CHROME_LAUNCH', `${e.message.split('\n')[0]} (install Google Chrome, or set CHROME to a Chrome or Chromium binary)`));
 
 /** Runs `clean`, which must not wait for anything, then exits when this process is told to stop. The exit takes this
@@ -220,7 +202,7 @@ function onStop(clean) {
 }
 
 // A hung Chrome never resolves, so the main process ends itself after WATCHDOG_MS without progress. The parent owns the
-// workers' clocks (runPass): a stalled machine can hold a worker's own timer off for minutes.
+// workers' clocks (captureAll): a stalled machine can hold a worker's own timer off for minutes.
 function watchdog() {
   let timer;
   const alive = () => {
@@ -307,11 +289,11 @@ async function openFilm(browser, url, origin, dpr, alive = () => {}) {
   const frameOk = (f) => Number.isInteger(f) && f >= 0 && f < n;
   if (!film.beats.every((b) => frameOk(b.f))) fail('FILM_CONTRACT', `beats ${JSON.stringify(film.beats.map((b) => b.f))} (integer frames in 0..${n - 1})`);
   if (!frameOk(film.poster)) fail('FILM_CONTRACT', `poster ${film.poster} (an integer frame in 0..${n - 1})`);
-  // Raster reset before every seek: Chrome keeps raster tiles of non-promoted content across seeks, and a small transform
+  // Raster reset before a seek: Chrome keeps raster tiles of non-promoted content across seeks, and a small transform
   // change can skip the re-raster, so a capture could show the previous sample's pixels. Drawing one blank 1x1 frame at
   // another scale drops those tiles. Neither half alone is enough.
   // The body comes back in the same task as the seek: a page frame between the two would raster the previous sample.
-  const seek = async (t) => {
+  const fresh = async (t) => {
     await page.evaluate(() => { document.documentElement.dataset.rasterReset = document.body.style.display; document.body.style.display = 'none'; });
     await cdp.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true, clip: { x: 0, y: 0, width: 1, height: 1, scale: 1 } })
       .catch((e) => fail('CAPTURE_FAILED', `raster reset: ${e.message}`));
@@ -321,6 +303,12 @@ async function openFilm(browser, url, origin, dpr, alive = () => {}) {
       await window.__film.seek(t);
     }, t)
       .catch((e) => fail('SEEK_THREW', `t=${t.toFixed(6)}: ${e.message.split('\n')[0]}`));
+    check();
+  };
+  // Moves on without a reset, for a sample that follows its neighbour: Chrome then keeps a tile only while its content sits
+  // within a tenth of a pixel of where it was drawn. That is half the work of a capture, and no difference anyone can see.
+  const seek = async (t) => {
+    await page.evaluate(async (t) => { await window.__film.seek(t); }, t).catch((e) => fail('SEEK_THREW', `t=${t.toFixed(6)}: ${e.message.split('\n')[0]}`));
     check();
   };
   // Viewport boxes of every element with a transform (or translate, scale, rotate) set, document and open shadow
@@ -347,17 +335,18 @@ async function openFilm(browser, url, origin, dpr, alive = () => {}) {
     }
     return res;
   }, batch).then((x) => { check(); return x; }, (e) => fail('SEEK_THREW', `t=${batch[0][0].toFixed(3)}..: ${e.message.split('\n')[0]}`));
-  return { cdp, film, seek, motion };
+  return { cdp, film, fresh, seek, motion };
 }
 
-async function capture(cdp, dpr) {
-  // png + optimizeForSpeed (fast zlib): lossless, 3.5x faster than the default png
-  const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true })
+// png + optimizeForSpeed (fast zlib): lossless, 3.5x faster than the default png. A sample that is averaged with others can
+// be a JPEG at quality 100: it costs Chrome a quarter less, and the average hides its rounding.
+async function capture(cdp, dpr, format = 'png') {
+  const { data } = await cdp.send('Page.captureScreenshot', { format, optimizeForSpeed: true, ...(format === 'jpeg' ? { quality: 100 } : {}) })
     .catch((e) => fail('CAPTURE_FAILED', e.message));
   const buf = Buffer.from(data, 'base64');
   // Every capture: a lost DPR override must fail, never pass at another size.
   const w = Math.round(VIEW.width * dpr), h = Math.round(VIEW.height * dpr);
-  const dims = pngSize(buf);
+  const dims = format === 'jpeg' ? jpegSize(buf) : pngSize(buf);
   if (!dims || dims[0] !== w || dims[1] !== h) fail('CAPTURE_SIZE', `got ${dims}, want ${w}x${h}`);
   return buf;
 }
@@ -376,6 +365,15 @@ function pngSize(buf) {
   return [buf.readUInt32BE(16), buf.readUInt32BE(20)];
 }
 
+/** The size in a JPEG's frame header (SOF0 to SOF2), found by stepping over the segments before it. */
+export function jpegSize(buf) {
+  if (buf.length < 4 || buf.readUInt16BE(0) !== 0xffd8) return null;
+  for (let at = 2; at + 9 <= buf.length && buf[at] === 0xff; at += 2 + buf.readUInt16BE(at + 2)) {
+    if (buf[at + 1] >= 0xc0 && buf[at + 1] <= 0xc2) return [buf.readUInt16BE(at + 7), buf.readUInt16BE(at + 5)];
+  }
+  return null;
+}
+
 const ffprobe = (file, args) => run(FFPROBE, ['-v', 'error', ...args, '-of', 'json', file]).then((r) => JSON.parse(r.stdout));
 
 /** A finished film is what it should be: every frame, its size and its sound, end to end. */
@@ -388,13 +386,17 @@ async function checkFilm(file, { w, h, fps, frames }) {
   if (!ok) fail('OUTPUT_BAD', `${basename(file)}: ${JSON.stringify(streams)}`);
 }
 
-// Worker mode (spawned by runPass): renders each of its parts into a lossless FFV1 segment.
-async function worker(jobFile) {
+// The frames between a worker's ffmpeg and the encoder: raw, so neither end spends time packing them or starts a decoder.
+const raw = (w, h, fps) => ['-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-video_size', `${w}x${h}`, '-framerate', String(fps),
+  '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv'];
+
+// Worker mode (spawned by captureAll): says "next", gets a part on stdin, says "part <lo>" once its raw frames are on disk.
+async function worker(job) {
   onStop(() => {});
-  const beat = () => process.stdout.write('\n'); // progress for the parent's watchdog (runPass)
+  const beat = () => process.stdout.write('\n'); // progress for the parent's watchdog (captureAll)
   let browser;
   try {
-    const job = JSON.parse(await readFile(jobFile, 'utf8'));
+    const orders = createInterface({ input: process.stdin })[Symbol.asyncIterator]();
     browser = await launchChrome();
     beat();
     const f = await openFilm(browser, job.url, job.origin, job.dpr, beat);
@@ -402,11 +404,15 @@ async function worker(jobFile) {
     const graph = (k) => (job.master
       ? `[0:v]${averageChain(k, fps)},split=2[a][b];[a]${yuv(DELIVERY.w, DELIVERY.h)}[d];[b]${yuv(MASTER.w, MASTER.h)}[m]`
       : `[0:v]${averageChain(k, fps)},${yuv(DELIVERY.w, DELIVERY.h)}[d]`);
-    const ffv1 = ['-c:v', 'ffv1', '-level', '3', '-g', '1'];
-    for (const part of job.parts) {
-      // -threads 1 on the png decoder: less memory, and one core instead of all of them next to Chrome
-      const ff = spawn(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(fps * part.k), '-c:v', 'png', '-threads', '1', '-i', '-',
-        '-filter_complex', graph(part.k), '-map', '[d]', ...ffv1, '-f', 'matroska', `${part.seg}.part`, ...(part.master ? ['-map', '[m]', ...ffv1, '-f', 'matroska', `${part.master}.part`] : [])],
+    let before = null; // the last part while its ffmpeg ends: the next part's captures need not wait for it
+    for (;;) {
+      process.stdout.write('next\n');
+      const { value, done } = await orders.next();
+      if (done) break;
+      const part = JSON.parse(value), format = part.k > 1 ? 'jpeg' : 'png';
+      // -threads 1 on the decoder: less memory, and one core instead of all of them next to Chrome
+      const ff = spawn(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(fps * part.k), '-c:v', format === 'jpeg' ? 'mjpeg' : 'png', '-threads', '1', '-i', '-',
+        '-filter_complex', graph(part.k), '-map', '[d]', '-f', 'rawvideo', part.seg, ...(part.master ? ['-map', '[m]', '-f', 'rawvideo', part.master] : [])],
       { stdio: ['pipe', 'ignore', 'pipe'] });
       let ffErr = '';
       ff.stderr.on('data', (d) => { ffErr = (ffErr + d).slice(-4000); });
@@ -414,19 +420,23 @@ async function worker(jobFile) {
       const ffDone = new Promise((ok) => { ff.on('close', (code, sig) => ok(code ?? sig)); ff.on('error', (e) => { ffErr += e.message; ok(-1); }); });
       for (let i = part.lo; i < part.hi; i += 1) {
         for (let n = 0; n < part.k; n += 1) {
-          await f.seek(sampleTime(i, n, { fps, sub: part.k, shutter: job.shutter }));
-          const buf = await capture(f.cdp, job.dpr);
+          // A reset opens each part, so a part's pixels never depend on what this Chrome drew before it.
+          await f[i === part.lo && n === 0 ? 'fresh' : 'seek'](sampleTime(i, n, { fps, sub: part.k, shutter: job.shutter }));
+          const buf = await capture(f.cdp, job.dpr, format);
           beat();
-          if (!ff.stdin.write(opaquePng(buf))) await Promise.race([once(ff.stdin, 'drain').catch(() => {}), ffDone]);
+          if (!ff.stdin.write(format === 'png' ? opaquePng(buf) : buf)) await Promise.race([once(ff.stdin, 'drain').catch(() => {}), ffDone]);
           if (ff.exitCode !== null) fail('FFMPEG_FAILED', `exited early: ${ffErr.trim()}`);
         }
       }
       ff.stdin.end();
-      const code = await ffDone;
-      if (code !== 0) fail('FFMPEG_FAILED', `exit ${code}: ${ffErr.trim()}`);
-      for (const f of [part.seg, part.master].filter(Boolean)) await rename(`${f}.part`, f);
-      process.stdout.write(`part ${part.lo}\n`);
+      await before;
+      before = ffDone.then((code) => {
+        if (code !== 0) fail('FFMPEG_FAILED', `exit ${code}: ${ffErr.trim()}`);
+        process.stdout.write(`part ${part.lo}\n`);
+      });
+      before.catch(() => {}); // thrown where it is awaited
     }
+    await before;
     process.exit(0); // takes its Chrome along (playwright kills it on exit): a graceful close costs 4 to 5 s
   } catch (e) {
     console.error(printable(`product-demo: ${explain(e)}`));
@@ -454,11 +464,10 @@ function killTree(pid) {
 }
 
 // One x264 encode fed while the film is captured: `args` after the raw frames (input 0), and each segment's frames
-// piped in as soon as it and all before it exist. `at(f)` is a promise of the part that starts at frame f. While it has
-// frames to take, an encoder that takes none for `limit` ms has stalled.
-export async function encodeLive({ w, h, fps, frames, key, at, args, limit = TOOL_MS }) {
-  const enc = spawn(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-video_size', `${w}x${h}`,
-    '-framerate', String(fps), '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv', '-i', '-', ...args], { stdio: ['pipe', 'ignore', 'pipe'] });
+// piped in as soon as it and all before it exist, then handed to `fed`. `at(f)` is a promise of the part that starts at frame f.
+// While it has frames to take, an encoder that takes none for `limit` ms has stalled.
+export async function encodeLive({ w, h, fps, frames, key, at, args, fed = () => {}, limit = TOOL_MS }) {
+  const enc = spawn(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', ...raw(w, h, fps), '-i', '-', ...args], { stdio: ['pipe', 'ignore', 'pipe'] });
   KIDS.add(enc);
   let err = '';
   enc.stderr.on('data', (d) => { err = (err + d).slice(-4000); });
@@ -472,15 +481,12 @@ export async function encodeLive({ w, h, fps, frames, key, at, args, limit = TOO
   const alive = () => { clearTimeout(timer); timer = setTimeout(() => { enc.kill('SIGKILL'); stall(new Fail(`FFMPEG_FAILED: the encoder took nothing for ${limit / 1000} s`)); }, limit); };
   for (let f = 0; f < frames;) {
     const part = await Promise.race([at(f), ended]);
-    const dec = spawn(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-i', part[key], '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-'], { stdio: ['ignore', 'pipe', 'ignore'] });
-    KIDS.add(dec);
-    const out = new Promise((ok) => {
-      dec.on('error', () => ok(-1));
-      dec.on('close', (code) => { KIDS.delete(dec); ok(code); });
-    });
+    const src = createReadStream(part[key], { highWaterMark: 1 << 20 });
+    const out = new Promise((ok, no) => { src.on('error', no).on('end', ok); });
     alive();
-    dec.stdout.on('data', alive).pipe(enc.stdin, { end: false });
-    if (await Promise.race([out, ended, stalled]) !== 0) fail('FFMPEG_FAILED', `decoding ${basename(part[key])}`);
+    src.on('data', alive).pipe(enc.stdin, { end: false });
+    await Promise.race([out, ended, stalled]);
+    await fed(part);
     clearTimeout(timer);
     f = part.hi;
   }
@@ -502,23 +508,22 @@ export async function clearDead(out) {
   }
 }
 
-// The captures: a worker per share, its launches 300 ms apart (Chromes started together can hang). The parent times each
-// worker: no progress line on its stdout for WATCHDOG_MS kills the worker with its Chrome and ffmpeg, and its share is
-// finished in a fresh Chrome, at most twice; any other failure ends the render with its reason.
-export async function captureAll(shares, ks, job, work, onPart, { program = SELF, limit = WATCHDOG_MS } = {}) {
-  return Promise.all(shares.map(async (ranges, w) => {
+// The captures: `jobs` workers, their launches 300 ms apart (Chromes started together can hang), each given the next part when
+// it asks. The parent times each worker: no progress line on its stdout for WATCHDOG_MS kills the worker with its Chrome and
+// ffmpeg, and a fresh one takes over what it had in hand, at most twice; any other failure ends the render with its reason.
+export async function captureAll(jobs, parts, job, work, onPart, { program = SELF, limit = WATCHDOG_MS } = {}) {
+  const todo = parts.map((p) => ({ ...p, seg: join(work, `${p.lo}.yuv`), master: job.master ? join(work, `${p.lo}-master.yuv`) : null }));
+  const starting = new Set(); // workers that have not asked for a part yet
+  let left = parts.length;
+  await Promise.all(Array.from({ length: Math.min(jobs, parts.length) }, async (_, w) => {
     await sleep(300 * w);
-    const file = join(work, `w${w}.json`);
-    // A part per run of frames with one K: its ffmpeg averages exactly K samples, so no sample is sent (and decoded) twice.
-    const parts = ranges.flatMap(([lo, hi]) => runsOfK(ks, lo, hi)).map(([lo, hi], c) => ({
-      lo, hi, k: ks[lo], seg: join(work, `w${w}-${c}.mkv`), master: job.master ? join(work, `w${w}-${c}-master.mkv`) : null }));
-    const byStart = new Map(parts.map((part) => [part.lo, part]));
-    for (let attempt = 1; ; attempt++) {
-      // a finished part may already be in the film, so a retry leaves it alone
-      await writeFile(file, JSON.stringify({ ...job, parts: parts.filter((part) => !part.done) }));
+    for (let attempt = 1; todo.length; attempt++) {
+      const mine = [];
       const { code, err } = await new Promise((ok) => {
-        const p = spawn(process.execPath, [program, '--worker', file], { stdio: ['ignore', 'pipe', 'pipe'] });
+        const p = spawn(process.execPath, [program, '--worker', JSON.stringify(job)], { stdio: ['pipe', 'pipe', 'pipe'] });
         KIDS.add(p);
+        starting.add(p);
+        p.stdin.on('error', () => {}); // a worker that is gone shows in its exit code
         let err = '', timer, hung = false;
         const alive = () => {
           clearTimeout(timer);
@@ -535,19 +540,27 @@ export async function captureAll(shares, ks, job, work, onPart, { program = SELF
           const lines = (said + d).split('\n');
           said = lines.pop();
           for (const line of lines) {
-            const match = /^part (\d+)$/.exec(line);
-            if (!match) continue;
-            const part = byStart.get(Number(match[1]));
-            part.done = true;
-            onPart(part);
+            if (line === 'next') {
+              starting.delete(p);
+              if (!todo.length) { p.stdin.end(); continue; }
+              mine.push(todo.shift());
+              p.stdin.write(`${JSON.stringify(mine.at(-1))}\n`);
+            } else if (line.startsWith('part ')) {
+              onPart(...mine.splice(mine.findIndex((x) => x.lo === Number(line.slice(5))), 1));
+              if (!--left) for (const late of starting) killTree(late.pid); // the film needs nothing more from them
+            }
           }
         });
         p.stderr.on('data', (d) => { err = (err + d).slice(-4000); });
         p.on('error', (e) => { clearTimeout(timer); KIDS.delete(p); ok({ code: -1, err: `cannot start a worker: ${e.message}` }); });
-        p.on('close', (code) => { clearTimeout(timer); KIDS.delete(p); ok({ code: hung ? 3 : code, err }); });
+        p.on('close', (code) => { clearTimeout(timer); KIDS.delete(p); starting.delete(p); ok({ code: hung ? 3 : code, err }); });
       });
-      if (code === 0 || parts.every((part) => part.done)) return parts;
-      if (code === 3 && attempt < 3) { console.warn(`product-demo: worker ${w} stopped answering, often because the computer is busy; capturing its frames again. Render one film at a time`); continue; }
+      if (!left || (code === 0 && !mine.length)) return;
+      if (code === 3 && attempt < 3) {
+        todo.unshift(...mine);
+        console.warn(`product-demo: worker ${w} stopped answering, often because the computer is busy; capturing its frames again. Render one film at a time`);
+        continue;
+      }
       const m = /^product-demo: (\w+): (.*)/m.exec(err);
       if (m) fail(m[1], m[2]);
       fail('WORKER_FAILED', `exit ${code}: ${err.trim().split('\n').pop() ?? ''}`);
@@ -563,7 +576,7 @@ export async function bundledSong(project) {
 
 const OPTIONS = {
   project: { type: 'string' }, stills: { type: 'boolean' }, draft: { type: 'boolean' }, master: { type: 'boolean' }, music: { type: 'string' }, voice: { type: 'string' },
-  jobs: { type: 'string' }, dpr: { type: 'string', default: '1.5' }, sub: { type: 'string' }, worker: { type: 'string' },
+  jobs: { type: 'string' }, dpr: { type: 'string' }, sub: { type: 'string' }, worker: { type: 'string' },
 };
 async function options() {
   let a;
@@ -572,12 +585,13 @@ async function options() {
   if (!a.project) fail('ARGS', '--project <dir> is missing');
   const [film] = await Promise.all(['film.json', 'brand.json'].map((name) => readJson(join(resolve(a.project), name)))), style = film?.style;
   if (!isStyle(style)) fail('STYLE_UNKNOWN', `film.json style: ${JSON.stringify(style)}, not one of ${Object.keys(STYLES).join(', ')}`);
-  const dpr = a.draft || a.stills ? 1 : Number(a.dpr), sub = a.draft ? 1 : Number(a.sub ?? STYLES[style].sub);
-  if (!(dpr >= 1 && dpr <= 4)) fail('ARGS', `--dpr ${a.dpr} (1 to 4)`);
+  // One density for a whole film: the edges of still text differ between two, so a change part way would show as a twitch.
+  const dpr = a.draft ? 2 / 3 : a.stills ? 1 : Number(a.dpr ?? (a.master ? 1.5 : 1)), sub = a.draft ? 1 : Number(a.sub ?? STYLES[style].sub);
+  if (!a.draft && !(dpr >= 1 && dpr <= 4)) fail('ARGS', `--dpr ${a.dpr} (1 to 4)`);
   if (!(Number.isInteger(sub) && sub >= 1 && sub <= 64 && (sub & (sub - 1)) === 0)) fail('ARGS', `--sub ${a.sub} (a power of two, 1 to 64)`);
-  const asked = a.jobs !== undefined ? Number(a.jobs) : Math.max(1, Math.min(6, Math.floor(availableParallelism() / 2)));
+  const asked = a.jobs !== undefined ? Number(a.jobs) : Math.min(16, Math.floor(availableParallelism() / 2) + 1);
   if (!(Number.isInteger(asked) && asked >= 1 && asked <= 16)) fail('ARGS', `--jobs ${a.jobs} (1 to 16)`);
-  const jobs = Math.min(asked, Math.max(1, Math.floor((totalmem() / 2 ** 20) * MEMORY_SHARE / workerMB(dpr))));
+  const jobs = Math.min(asked, Math.max(1, Math.floor(memoryMB() * MEMORY_SHARE / workerMB(dpr))));
   if (a.music !== undefined && film.soundtrack) fail('ARGS', 'film.json has a song of its own: leave out --music, or take "soundtrack" out of film.json');
   if (a.music === undefined && !film.soundtrack && !a.stills) {
     a.music = await bundledSong(resolve(a.project));
@@ -608,7 +622,7 @@ export async function clearStills(dir) {
 async function main() {
   const t0 = performance.now();
   const a = await options();
-  if (a.worker) return worker(a.worker);
+  if (a.worker) return worker(JSON.parse(a.worker));
   const { film, style, shutter, dpr, sub, jobs, music, voice } = a;
   const project = resolve(a.project), out = join(project, 'out'), work = join(out, `.work-${process.pid}`);
   // through a link, files outside the project would be replaced and deleted
@@ -643,7 +657,7 @@ async function main() {
       await clearStills(dir);
       await mkdir(dir, { recursive: true });
       for (const { name, eye, f } of beats) {
-        await page.seek(f / fps);
+        await page.fresh(f / fps);
         const file = `${(f / fps).toFixed(3).padStart(6, '0')}-${slug(name)}.png`;
         await writeFile(join(dir, file), await capture(page.cdp, dpr));
         console.log(printable(`${file}\n    ${eye}`));
@@ -680,8 +694,9 @@ async function main() {
       await writeFile(sfx, wav(synth(cues.map((c) => ({ ...c, gain: c.gain * trim })), { seconds: frames / fps, fps, rate: MUSIC.rate, seed: 'product-demo' }), MUSIC.rate));
       sound = audioArgs({ frames, fps, sfx, music: music?.file, voice: voice?.file, dips: ducks(cues), bedGain: music && voice ? await bedDb(music.file, frames / fps) : 0 });
     }
-    // x264 on more than one thread is not repeatable under load. A draft takes the speed instead.
-    const x264 = (crf) => ['-c:v', 'libx264', '-profile:v', 'high', '-preset', a.draft ? 'veryfast' : 'slow', '-crf', String(crf), ...(a.draft ? [] : ['-threads', '1']),
+    // x264 on more than one thread is not repeatable under load. A draft takes the speed instead. On a launch film "faster"
+    // is as close to the frames as "slow" (SSIM 0.994) in a third of the time, for a fifth more bytes.
+    const x264 = (crf) => ['-c:v', 'libx264', '-profile:v', 'high', '-preset', a.draft ? 'veryfast' : 'faster', '-crf', String(crf), ...(a.draft ? [] : ['-threads', '1']),
       '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv', '-movflags', '+faststart'];
 
     // The encodes run beside the captures: a part's segment goes to them once every part before it has.
@@ -692,22 +707,24 @@ async function main() {
     };
     const films = [{ ...DELIVERY, key: 'seg', file: a.draft ? 'draft.mp4' : 'film.mp4', rate: [...DELIVERY_AQ, '-maxrate', DELIVERY.maxrate, '-bufsize', DELIVERY.bufsize] },
       ...(a.master ? [{ ...MASTER, key: 'master', file: 'film-master.mp4', rate: [] }] : [])];
+    const holds = (part) => poster >= part.lo && poster < part.hi;
+    let cover;
     const encodes = Promise.all(films.map(({ w, h, crf, key, file, rate }) => encodeLive({ w, h, fps, frames, key, at: (f) => slot(f).promise,
-      args: [...sound, ...x264(crf), ...rate, join(work, file)] })));
+      fed: (part) => (holds(part) ? null : rm(part[key])), args: [...sound, ...x264(crf), ...rate, join(work, file)] })));
     let done = 0, told = 0;
     const onPart = (part) => {
+      if (holds(part)) cover = part;
       slot(part.lo).resolve(part);
       done += part.hi - part.lo;
       if (done / frames >= told + 0.1) { told = done / frames; console.log(`${Math.round(100 * told)} %`); }
     };
-    const parts = (await Promise.race([encodes.then(() => new Promise(() => {})),
-      captureAll(shares(ks, jobs), ks, { url, origin, dpr, fps, shutter, master: Boolean(a.master) }, work, onPart)])).flat();
+    await Promise.race([encodes.then(() => new Promise(() => {})),
+      captureAll(jobs, partsOf(ks), { url, origin, dpr, fps, shutter, master: Boolean(a.master) }, work, onPart)]);
     await encodes;
     const files = films.map((x) => x.file);
     for (const x of films) await checkFilm(join(work, x.file), { ...x, fps, frames });
     if (!a.draft) {
-      const p = parts.find((x) => poster >= x.lo && poster < x.hi);
-      await ffmpeg(['-y', '-i', p.seg, '-vf', `select='eq(n\\,${poster - p.lo})',format=rgb24`, '-frames:v', '1', '-update', '1', join(work, 'poster.png')]);
+      await ffmpeg(['-y', ...raw(DELIVERY.w, DELIVERY.h, fps), '-i', cover.seg, '-vf', `select='eq(n\\,${poster - cover.lo})',format=rgb24`, '-frames:v', '1', '-update', '1', join(work, 'poster.png')]);
       files.push('poster.png');
     }
     for (const file of files) { await rename(join(work, file), join(out, file)); console.log(join(out, file)); }

@@ -32,8 +32,8 @@ import { join, resolve, sep } from 'node:path';
 import { execFile } from 'node:child_process';
 import { BlockList } from 'node:net';
 import { promisify } from 'node:util';
-import { chromium } from 'playwright-core';
-import { liftMount } from '../film/template/mount.mjs';
+import { TEXT_LIMIT, TYPED, liftMount } from '../film/template/mount.mjs';
+import { startChrome } from './chrome.mjs';
 import { TILE_PASS, tileMax } from './tiles.mjs';
 
 const run = promisify(execFile);
@@ -80,15 +80,16 @@ clipPath, mask, pattern, marker { visibility: visible !important; }
 [data-lift-chain]::backdrop, [data-lift-target]::backdrop { display: none !important; }
 `;
 
-// Appended to styles.css. Motion belongs to the film's seek(t), never to CSS.
-const FREEZE_CSS = `
-/* lift: frozen */
+// Opens styles.css. Motion belongs to the film's seek(t), never to CSS. In the first layer: a framework's own layered
+// !important (Tailwind 4) beats one outside a layer, and only an earlier layer beats that.
+const FREEZE_CSS = `/* lift: frozen */
+@layer lift-frozen {
 [data-lift-shell], [data-lift-shell] *, [data-lift-shell] *::before, [data-lift-shell] *::after {
   animation: none !important; transition: none !important; caret-color: transparent !important; scrollbar-width: none !important; scroll-behavior: auto !important;
 }
 lift-html, lift-body, [data-lift-anc] { display: contents !important; }
 [data-lift-inert] { display: none !important; }
-`;
+}`;
 
 // The film's mount function, embedded in every fragment.html.
 const MOUNT = liftMount.toString();
@@ -117,7 +118,7 @@ export async function liftElement(page, selector, { name, outDir, parts = {}, ke
   const dir = join(outDir, name);
   await mkdir(dir, { recursive: true });
   const ref = join(dir, 'ref@2x.png');
-  const args = { name, parts, strict, captureCss: CAPTURE_CSS, inherit: INHERIT, shellProps: SHELL, placeholder: PLACEHOLDER.source };
+  const args = { name, parts, strict, captureCss: CAPTURE_CSS, inherit: INHERIT, shellProps: SHELL, placeholder: PLACEHOLDER.source, typed: TYPED.source };
   try {
     let snap;
     for (let attempt = 1; ; attempt += 1) {
@@ -130,7 +131,7 @@ export async function liftElement(page, selector, { name, outDir, parts = {}, ke
       if (snap.error) fail(snap.error);
       await target.screenshot({ path: ref, omitBackground: true, animations: 'disabled', caret: 'hide', scale: 'device' });
       if ((await target.evaluate((el) => window.__liftFp(el))) === snap.fingerprint) break;
-      if (attempt === 3) fail('element kept changing during capture (a live feed or a script animation): lift a still state');
+      if (attempt === 3) fail(`element kept changing during capture (a live feed or a script animation): ${await target.evaluate(moving)}. Lift a still state`);
     }
     const fonts = await platformFonts(page, 'data-lift-target').catch((e) => {
       if (/Could not find node/.test(e.message)) fail('element kept changing during capture (a live feed or a script animation): lift a still state');
@@ -153,7 +154,7 @@ export async function liftElement(page, selector, { name, outDir, parts = {}, ke
     }
     if (built.error) fail(built.error);
 
-    for (const p of Object.values(snap.parts)) p.text = redact(p.text).slice(0, 200); // cut first, a secret's start would stay
+    for (const p of Object.values(snap.parts)) p.text = redact(p.text).slice(0, TEXT_LIMIT); // cut first, a secret's start would stay
 
     const { rect } = snap;
     // Same rounding as Playwright's element screenshot (enclosingIntRect); the
@@ -195,11 +196,19 @@ export async function liftElement(page, selector, { name, outDir, parts = {}, ke
   }
 }
 
+// In the page: the first element of `root` that changes within half a second, as its opening tag.
+async function moving(root) {
+  const tag = (el) => `<${[el.localName, ...[...el.attributes].map((a) => `${a.name}="${a.value}"`)].join(' ')}`;
+  const drawn = (el) => { try { return el.toDataURL?.(); } catch (e) { return ''; } }; // a canvas with another site's picture in it
+  const own = (el) => [tag(el), el.isConnected, el.value, drawn(el), ...[...el.childNodes].map((n) => n.nodeValue ?? n.nodeName)].join();
+  const all = [root, ...root.querySelectorAll('*')], was = all.map(own);
+  await new Promise((r) => { setTimeout(r, 500); });
+  const el = all.find((e, i) => own(e) !== was[i]);
+  return el ? `${tag(el).slice(0, 120)}> moves` : 'something in it moves now and then';
+}
+
 // Linux Chrome draws text with coloured edges on some layers and grey ones on others, so a true copy could fail its check.
-export const launchChrome = () => chromium.launch({
-  ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' }), headless: true, chromiumSandbox: process.env.PRODUCT_DEMO_NO_SANDBOX !== '1',
-  args: ['--disable-gpu-rasterization', '--disable-lcd-text'],
-});
+export const launchChrome = () => startChrome({ args: ['--disable-gpu-rasterization', '--disable-lcd-text'] });
 
 // What comes back is handed to the page, which may be hostile: no login cookies go out, and only pictures, fonts and
 // styles come in. A page on the internet gets nothing from this machine or its network. A page that is itself on them
@@ -485,6 +494,13 @@ function snapshot(root, o) {
     }
     return { minTextPx, raster };
   };
+  // textContent, with what each field holds in its place.
+  const typed = new RegExp(o.typed);
+  const says = (n) => {
+    if (n.nodeType === 3) return n.data;
+    if (/^(input|textarea)$/.test(n.localName)) return typed.test(n.type) ? ` ${n.value} ` : '';
+    return [...n.childNodes].map(says).join('');
+  };
   const parts = {};
   const partAt = new Map();
   for (const [pname, want] of Object.entries(o.parts)) {
@@ -506,7 +522,7 @@ function snapshot(root, o) {
         transformOrigin: cs.transformOrigin,
         transformBox: cs.transformBox,
         transform: cs.transform,
-        text: el.textContent.trim().replace(/\s+/g, ' '),
+        text: says(el).trim().replace(/\s+/g, ' '),
         font: pick(el, ['font-family', 'font-size', 'font-weight', 'line-height', 'letter-spacing', 'color', 'font-variant-numeric']),
         ...textOf(el),
       };
@@ -1052,7 +1068,7 @@ async function build(o) {
       if (['::before', '::after'].some((p) => getComputedStyle(l, p).content.includes(value.replace(/["\\]/g, '\\$&')))) c.setAttribute(name, value);
     }
   }
-  const css = `${await inline([shaken, ...extra].join('\n'))}\n${o.freezeCss}`;
+  const css = `${o.freezeCss}\n${await inline([shaken, ...extra].join('\n'))}`;
 
   // Fonts: only faces of families the subtree uses, in its styles, whose
   // unicode-range covers its text (plus ASCII). They go document-level, with the

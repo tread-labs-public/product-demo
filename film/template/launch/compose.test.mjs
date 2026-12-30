@@ -421,6 +421,20 @@ test('highlights: each chip 1 px apart gets its own exact hole, a word in runnin
   } finally { await f.close(); }
 });
 
+test('highlights: words typed into a field give the field', { timeout: 120_000 }, async () => {
+  const f = await openLaunch(hlFilm([{ region: { part: 'line', text: 'Table 14' }, on: [0.5, 0.2] }], { part: 'line', text: 'Table 14' }), { prepare: (dir) => {
+    const file = join(dir, 'lifts/chips/markup.xhtml'), was = readFileSync(file, 'utf8');
+    const now = was.replace('</div></div></div>', '<input value="Table 14" style="position: absolute; left: 300px; top: 0; width: 80px; height: 20px; box-sizing: border-box"/><input type="password" value="Table 14"/></div></div></div>');
+    assert.notEqual(now, was);
+    writeFileSync(file, now);
+  } });
+  try {
+    assert.equal(f.error, null);
+    const [hole, cursor] = await f.page.evaluate(() => window.__film.highlights.map((h) => h.box));
+    for (const [k, v] of Object.entries({ x: 316, y: 40, w: 80, h: 20 })) for (const b of [hole, cursor]) assert.ok(Math.abs(b[k] - v) < 0.05, `${k}: ${b[k]}, not ${v}`);
+  } finally { await f.close(); }
+});
+
 test('highlights: words a part holds more than once, or not at all, fail the page', { timeout: 120_000 }, async () => {
   for (const [text, code] of [['i', /REGION_TEXT_AMBIGUOUS: "i" matches 3 places in part "line"/], ['Friday', /REGION_TEXT_MISSING: "Friday" matches 0 places in part "line"/]]) {
     const f = await openLaunch(hlFilm([{ region: { part: 'line', text }, on: [0.5, 0.2] }]));
@@ -565,6 +579,15 @@ test('a roll keeps its text in place in a font with kerning, unequal digits and 
     }, f.at('chips') + 2);
     assert.ok(Math.abs(r.left) < 0.5 && Math.abs(r.right) < 0.5 && r.lh > 18, JSON.stringify(r));
   } finally { await f.close(); }
+  const part = await openLaunch(...lineFilm('3 of 1', '5 of 7', 'font: 20px/22.3px Georgia, serif', roll));
+  try { // a digit that lands between two pixels is drawn off its line
+    const y = await part.page.evaluate((t) => {
+      window.__film.seek(t);
+      const n = [...document.querySelectorAll('.x-scene .x-part')].at(-1).shadowRoot.querySelector('[data-lift-part="day"]');
+      return [...n.querySelectorAll('span > span')].filter((d) => d.style.transform).map((d) => new DOMMatrix(d.style.transform).m42);
+    }, part.at('chips') + 2);
+    assert.ok(y.length === 2 && y.every((v) => v < 0 && Number.isInteger(v)), y.join());
+  } finally { await part.close(); }
   const mixed = await openLaunch(...lineFilm('3 of 1', '5 <b style="font-size: 30px">of 7</b>', 'font: 20px/24px Georgia, serif', roll));
   try { assert.match(mixed.error ?? '', /^ROLL_SPLIT: .*Name a part that holds only the number, or use a pop or rack reveal$/); } finally { await mixed.close(); }
 });
