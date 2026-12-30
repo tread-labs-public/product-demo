@@ -24,9 +24,11 @@ const HELP = `product-demo: turn a web app's real screens into a short launch fi
   product-demo lint <dir>       check film.json and brand.json
   product-demo stills <dir>     one picture per beat, in out/stills/
   product-demo draft <dir>      a quick preview, out/draft.mp4 (also takes --music and --voice)
-  product-demo render <dir>     the finished film, out/film.mp4 and out/poster.png
-      --music <file>        your own music under the film
-      --voice <file>        your own voiceover, or a folder with one recording per scene
+  product-demo render <dir>     the finished film, out/film.mp4 and out/poster.png; it needs a voiceover
+      --music <file>        your own music, in place of the song that comes with Product Demo
+      --voice <file>        your own voiceover, or a folder with one recording per scene;
+                            leave it out after product-demo voice
+      --no-voice            a film with no voiceover, on purpose
       --master              also out/film-master.mp4, 1920x1080
 
   product-demo --help | --version
@@ -124,7 +126,7 @@ async function song(dir, { music, bpm }) {
 async function voice(dir) {
   const film = await filmOf(dir, true), log = (line) => console.log(printable(line));
   const folder = await (await import('./audio/record.mjs')).record(dir, film, { key: process.env.ELEVENLABS_API_KEY?.trim(), read: readOr, fail, log }).catch(toWriteError);
-  log(`next: npx product-demo draft ${quoted(dir)} --voice ${quoted(folder)}`);
+  log(`recorded in ${folder}\nnext: npx product-demo draft ${quoted(dir)}`);
 }
 
 /** Pictures of an older film.json must not outlive a failed check. */
@@ -148,7 +150,18 @@ async function init(dir, { style = DEFAULT_STYLE }) {
   console.log(`made ${dir}\nnext: npx product-demo capture ${quoted(dir)}`);
 }
 
-const sounds = (o) => ['music', 'voice'].flatMap((k) => (o[k] === undefined ? [] : [`--${k}`, resolve(o[k])]));
+/** The sound options for render.mjs. A film without a voice must be asked for, so nobody ships a silent one by mistake. */
+function sounds(dir, o, { draft = false } = {}) {
+  if (o.voice !== undefined && o['no-voice']) fail('USAGE', 'use --voice or --no-voice, not both');
+  const recorded = join(dir, 'voice');
+  const voice = o['no-voice'] ? undefined : o.voice ?? (existsSync(join(recorded, 'takes.json')) ? recorded : undefined);
+  if (voice === undefined && !o['no-voice']) {
+    const how = `write voice.json and run product-demo voice ${quoted(dir)} with your own ElevenLabs key, or give your own recording with --voice <file>`;
+    if (!draft) fail('VOICE_NEEDED', `the film has no voiceover: ${how} (--no-voice renders without one)`);
+    console.warn(`product-demo: VOICE_NEEDED: this draft has no voiceover, and render needs one: ${how}`);
+  }
+  return Object.entries({ music: o.music, voice }).flatMap(([k, v]) => (v === undefined ? [] : [`--${k}`, resolve(v)]));
+}
 const COMMANDS = {
   init: { anywhere: true, run: (dir, o) => init(dir, o).catch((e) => {
     if (e instanceof Fail) throw e;
@@ -160,8 +173,8 @@ const COMMANDS = {
   voice: { run: voice },
   lint: { run: check },
   stills: { run: stills },
-  draft: { options: ['music', 'voice'], run: (dir, o) => render(dir, ['--draft', ...sounds(o)]) },
-  render: { options: ['music', 'voice', 'master'], run: (dir, o) => render(dir, [...sounds(o), ...(o.master ? ['--master'] : [])]) },
+  draft: { options: ['music', 'voice', 'no-voice'], run: (dir, o) => render(dir, ['--draft', ...sounds(dir, o, { draft: true })]) },
+  render: { options: ['music', 'voice', 'no-voice', 'master'], run: (dir, o) => render(dir, [...sounds(dir, o), ...(o.master ? ['--master'] : [])]) },
 };
 
 async function main() {
@@ -170,7 +183,7 @@ async function main() {
   let values, positionals;
   try {
     ({ values, positionals } = parseArgs({ allowPositionals: true, options: { help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' },
-      music: { type: 'string' }, voice: { type: 'string' }, master: { type: 'boolean' }, style: { type: 'string' }, bpm: { type: 'string' } } }));
+      music: { type: 'string' }, voice: { type: 'string' }, 'no-voice': { type: 'boolean' }, master: { type: 'boolean' }, style: { type: 'string' }, bpm: { type: 'string' } } }));
   } catch (e) { fail('USAGE', e.message); }
   if (values.version) { console.log(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version); return; }
   if (values.help || (!positionals.length && !Object.keys(values).length)) { console.log(HELP); return; }

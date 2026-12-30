@@ -38,8 +38,20 @@ Make the example film first. It shows a small made-up task app that comes with P
 npx product-demo init my-film
 npx product-demo capture my-film
 npx product-demo stills my-film
+npx product-demo draft my-film
+```
+
+Your preview is `my-film/out/draft.mp4`. It has music, and no voice yet.
+
+The finished film needs a voiceover. Write one line for each scene in `my-film/voice.json`, as [docs/music.md](docs/music.md#record-the-lines-with-elevenlabs) shows. Then use your own ElevenLabs key:
+
+```bash
+export ELEVENLABS_API_KEY='<your key>'
+npx product-demo voice my-film
 npx product-demo render my-film
 ```
+
+No ElevenLabs account? Record yourself and use `render my-film --voice <file>`. To leave the voice out on purpose, use `--no-voice`.
 
 Your video is `my-film/out/film.mp4`. Everything runs on your machine. Nothing is uploaded, unless you choose to [record a voiceover with ElevenLabs](docs/music.md#record-the-lines-with-elevenlabs).
 
@@ -73,7 +85,7 @@ The local package does not read your source. It copies the screens of your runni
 5. **Set your brand.** Put your name, colour, logo, address and button text in `brand.json`. Without a logo, write `"logo": null`.
 6. **Write the edit.** Change `film.json` to use your lifts and your words. If it has a `frames` line, delete it, since your film will have its own length. Each style has its own format: see the links under [Styles](#styles).
 7. **Check it.** Run `npx product-demo lint launch-film`, then `npx product-demo stills launch-film`, and look at each picture. Repeat until they are right.
-8. **Render it.** Run `npx product-demo draft launch-film` to check the motion, then `npx product-demo render launch-film`.
+8. **Render it.** Run `npx product-demo draft launch-film` to check the motion, then add [a voiceover](#music-and-voice) and run `npx product-demo render launch-film`.
 
 ## The project folder
 
@@ -105,21 +117,24 @@ Put `npx` before each one, unless you installed Product Demo globally.
 | `product-demo --help` | Lists the commands |
 | `product-demo --version` | Shows the version |
 
-`render` takes three options. `draft` takes the first two.
+`render` takes these options. `draft` takes all but `--master`.
 
 | Option | What it does |
 |---|---|
-| `--music <file>` | Plays your music under a film that is not cut to a song |
-| `--voice <file>` | Adds your voiceover: one file, or a folder with one recording for each scene |
+| `--music <file>` | Plays your music, in place of the song that comes with Product Demo. For a film that is not cut to a song. |
+| `--voice <file>` | Adds your voiceover: one file, or a folder with one recording for each scene. Lines made by `product-demo voice` are used without it. |
+| `--no-voice` | Makes the film without a voiceover. Without this, `render` stops when there is no voice. |
 | `--master` | Also makes `out/film-master.mp4` at 1920 x 1080 |
 
 A command that fails prints `product-demo: <CODE>: <detail>` and exits with 1. [docs/errors.md](docs/errors.md) says what to do for each code.
 
 ## Music and voice
 
-The film has its own sound effects. Product Demo comes with no music, so bring your own song.
+Every film gets music. Product Demo comes with 14 songs, and picks one for each project. You need no account for this.
 
-To cut the film to a song, so its drop lands on the film's big moment:
+Every finished film needs a voiceover too. `render` stops without one, unless you add `--no-voice`.
+
+To cut the film to a song of your own, so its drop lands on the film's big moment:
 
 ```bash
 npx product-demo song launch-film --music song.mp3
@@ -128,7 +143,7 @@ npx product-demo render launch-film --voice voice.mp3
 
 `song` finds the beat, moves the cuts of a `launch` film onto it, and makes `out/song-preview.m4a` with a click on every beat. Listen to that first.
 
-To only play a song under the film, leave out `song` and use `render --music song.mp3`.
+To only play your own song under the film, leave out `song` and use `render --music song.mp3`.
 
 **You must have the right to use these files in your video.** Buying a song, or hearing it on a streaming service, does not by itself give you that right.
 

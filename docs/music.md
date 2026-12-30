@@ -1,10 +1,15 @@
 # Music and voice
 
-Every film has its own sound effects. Product Demo comes with no music. You bring the song. For a voiceover, bring recordings, or let ElevenLabs make them on your own account.
+Every film has its own sound effects, music and a voiceover.
 
-**You must have the right to use them in your video.** Buying a song, or hearing it on a streaming service, does not by itself give you that right. Some licences let you use a song in a video but not share the song itself. The `song` command copies the song into your project, so check that before you put the project in a public place.
+- **Music** is there from the start. Product Demo comes with 14 songs in its `music/` folder. `draft` and `render` pick one for each project, and print its name. The same project folder always gets the same song.
+- **The voiceover** is yours to add. Bring recordings, or let ElevenLabs make them on your own account. `render` stops with `VOICE_NEEDED` without one. `--no-voice` makes a film without a voice.
 
-There are two ways to add music:
+To choose another of the 14, give its path: `--music node_modules/@tread-labs/product-demo/music/music-3.m4a`. The numbers go from 1 to 14.
+
+**You must have the right to use your own files in your video.** Buying a song, or hearing it on a streaming service, does not by itself give you that right. Some licences let you use a song in a video but not share the song itself. The `song` command copies the song into your project, so check that before you put the project in a public place.
+
+There are two ways to use a song you choose, your own or one of the 14:
 
 | | What you get |
 |---|---|
@@ -133,8 +138,10 @@ Both work with `draft` too, and with a song.
 
    ```bash
    npx product-demo voice my-film
-   npx product-demo render my-film --voice my-film/voice
+   npx product-demo render my-film
    ```
+
+   `draft` and `render` find the recordings in `voice/` by themselves.
 
 The recordings go into `voice/`. Run the command again after you change a line: only the changed lines are recorded. For another take of the same line, delete its file first.
 

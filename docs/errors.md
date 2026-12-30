@@ -67,6 +67,7 @@ These codes have their own tables:
 | `CHROME_LAUNCH` | Install Google Chrome, or set `CHROME` to its path. In a container, see `PRODUCT_DEMO_NO_SANDBOX` in the README. |
 | `FFMPEG_MISSING` | Install ffmpeg, or set `FFMPEG` and `FFPROBE` to its two programs. |
 | `MUSIC_MISSING`, `VOICE_MISSING` | The sound file is not there, or holds no sound ffmpeg can read. |
+| `VOICE_NEEDED` | The film has no voiceover. Run `product-demo voice`, or give a recording with `--voice`. `--no-voice` renders without one. On a draft it is only a warning. See [music.md](music.md#add-a-voiceover). |
 | `VOICE_LONG` | The voice is too long for the film. Make the shots longer, or the script shorter. |
 | `VOICE_LINES` | The folder of recordings does not fit the film's scenes. The detail says which line, and by how much. See [music.md](music.md#add-a-voiceover). |
 | `MIX_LEVEL`, `MIX_VOICE`, `MIX_DROP` | Warnings. The film is too loud or too quiet, the voice is hard to hear over the music, or the song's drop misses the big moment. Listen to the film. |

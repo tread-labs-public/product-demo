@@ -126,9 +126,9 @@ test('lint: a good project passes; each broken one says what is wrong and exits 
 
 test('render: a missing program, sound file or lift match is one clear line, and leaves no work behind', { timeout: 120_000 }, (t) => {
   const { dir, edit } = project(t);
-  fails(['render', dir], /^product-demo: FFMPEG_MISSING: cannot run \/nowhere\/ffmpeg \(install ffmpeg/, { FFMPEG: '/nowhere/ffmpeg' });
+  fails(['render', dir, '--no-voice'], /^product-demo: FFMPEG_MISSING: cannot run \/nowhere\/ffmpeg \(install ffmpeg/, { FFMPEG: '/nowhere/ffmpeg' });
   fails(['stills', dir], /^product-demo: CHROME_LAUNCH: .*install Google Chrome, or set CHROME/, { CHROME: '/nowhere/chrome' });
-  fails(['render', dir, '--music', 'none.mp3'], /^product-demo: MUSIC_MISSING: no file at .*none\.mp3/);
+  fails(['render', dir, '--no-voice', '--music', 'none.mp3'], /^product-demo: MUSIC_MISSING: no file at .*none\.mp3/);
   fails(['render', dir, '--voice', join(dir, 'film.json')], /^product-demo: VOICE_MISSING: .*holds no sound/);
   writeFileSync(join(dir, 'logo.svg'), 'not an image');
   fails(['stills', dir], /^product-demo: FILM_JS_ERROR: BRAND_LOGO: "logo\.svg" is not an image/);
@@ -136,6 +136,22 @@ test('render: a missing program, sound file or lift match is one clear line, and
   edit('lifts/lift-report.json', (r) => { r.chrome = '1.2.3.4'; r.platform = 'plan9-mips'; });
   fails(['stills', dir], /^product-demo: LIFT_PLATFORM_MISMATCH: captured on Chrome 1\.2\.3\.4 plan9-mips.*run product-demo capture again/);
   assert.ok(!existsSync(join(dir, 'out')) || !readdirSync(join(dir, 'out')).some((f) => f.startsWith('.work')));
+});
+
+test('render needs a voiceover, or --no-voice', (t) => {
+  const { dir } = project(t);
+  fails(['render', dir], /^product-demo: VOICE_NEEDED: .*ElevenLabs key.*--voice <file>.*--no-voice/);
+  fails(['render', dir, '--voice', 'a.mp3', '--no-voice'], /^product-demo: USAGE: use --voice or --no-voice/);
+  mkdirSync(join(dir, 'voice'));
+  writeFileSync(join(dir, 'voice/takes.json'), '{}');
+  fails(['render', dir], /^product-demo: VOICE_LINES: the folder has 0 recordings/); // what product-demo voice recorded is used unasked
+});
+
+test('a film with no song of its own gets one that comes with the package, the same each time', async () => {
+  const { bundledSong } = await import('./render.mjs'), song = await bundledSong('/a/film');
+  assert.ok(existsSync(song));
+  assert.equal(await bundledSong('/a/film'), song);
+  assert.ok(new Set(await Promise.all(Array.from({ length: 40 }, (_, i) => bundledSong(`/a/film-${i}`)))).size > 5);
 });
 
 test('a film page checks brand.json itself, and a frame in a lift reaches no server', { timeout: 120_000 }, async (t) => {
@@ -178,6 +194,8 @@ test('stills and draft: one picture per beat and a preview, in the project only'
   assert.ok(names.includes('00.933-title-title.png'), names.join(' '));
   const draft = cli(['draft', dir]);
   assert.equal(draft.status, 0, draft.stderr);
+  assert.match(draft.stdout, /^music: music-\d+\.m4a/m);
+  assert.match(draft.stderr, /VOICE_NEEDED: this draft has no voiceover/);
   assert.deepEqual(readdirSync(join(dir, 'out')).sort(), ['draft.mp4', 'stills']);
 });
 

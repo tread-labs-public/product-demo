@@ -10,6 +10,7 @@
 // Each worker captures runs of frames with the same sample count K. The parent feeds completed lossless segments to one
 // encoder per output in frame order. Any failure exits 1 with "product-demo: <CODE>: <detail>".
 import { chromium } from 'playwright-core';
+import { createHash } from 'node:crypto';
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { realpathSync, rmSync } from 'node:fs';
@@ -554,6 +555,12 @@ export async function captureAll(shares, ks, job, work, onPart, { program = SELF
   }));
 }
 
+/** The song a film gets when it names none: the same one each time for a project, so its draft and its film match. */
+export async function bundledSong(project) {
+  const dir = join(import.meta.dirname, 'music'), songs = (await readdir(dir)).filter((f) => f.endsWith('.m4a')).sort();
+  return join(dir, songs[createHash('sha256').update(project).digest().readUInt32BE(0) % songs.length]);
+}
+
 const OPTIONS = {
   project: { type: 'string' }, stills: { type: 'boolean' }, draft: { type: 'boolean' }, master: { type: 'boolean' }, music: { type: 'string' }, voice: { type: 'string' },
   jobs: { type: 'string' }, dpr: { type: 'string', default: '1.5' }, sub: { type: 'string' }, worker: { type: 'string' },
@@ -572,6 +579,10 @@ async function options() {
   if (!(Number.isInteger(asked) && asked >= 1 && asked <= 16)) fail('ARGS', `--jobs ${a.jobs} (1 to 16)`);
   const jobs = Math.min(asked, Math.max(1, Math.floor((totalmem() / 2 ** 20) * MEMORY_SHARE / workerMB(dpr))));
   if (a.music !== undefined && film.soundtrack) fail('ARGS', 'film.json has a song of its own: leave out --music, or take "soundtrack" out of film.json');
+  if (a.music === undefined && !film.soundtrack && !a.stills) {
+    a.music = await bundledSong(resolve(a.project));
+    console.log(`music: ${basename(a.music)}, which comes with Product Demo (--music <file> plays your own)`);
+  }
   const sound = async (key) => {
     if (a[key] === undefined) return null;
     const file = resolve(a[key]);

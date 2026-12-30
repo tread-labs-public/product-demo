@@ -12,7 +12,7 @@ Read these before you write the file they describe:
 - `docs/capture.md`: steps, locators, parts, sign-in and capture errors
 - `docs/film-format.md`: `brand.json`, and `film.json` in the `launch` style, with advice and lint codes
 - `docs/styles/<style>.md`: `film.json` in the `pro-max`, `signal` and `pixel-ember` styles
-- `docs/music.md`: a song and a voiceover, when the user wants them
+- `docs/music.md`: the music and the voiceover, which every film has
 - `docs/errors.md`: what each `product-demo: <CODE>` message means
 
 They sit in the Product Demo folder, two levels above this skill. `examples/tasks/` there is a complete film that works. Installed in the user's app, that folder is `node_modules/@tread-labs/product-demo`, and the commands below start with `npx`, such as `npx product-demo init my-film`. If Product Demo is not installed, ask before you add it as a dev dependency.
@@ -24,7 +24,7 @@ They sit in the Product Demo folder, two levels above this skill. `examples/task
 3. **Use a test account with made-up data.** Captures copy what is on screen. Ask the user for one. Never ask for a password in chat. The user makes the login file themselves (`docs/capture.md`, "Sign in to your app").
 4. **Steps really click and type.** Do not add a step that pays, sends, deletes, invites or publishes unless the user agreed to it on a test system.
 5. **Do not publish.** Do not upload or commit the film, `lifts/` or `auth.json`. Hand over the files and let the user decide.
-6. **Only use music and voice files the user gave you** and has the right to use.
+6. **Every film has music and a voiceover.** Music comes with Product Demo. For anything else, only use files the user gave you and has the right to use. Use `--no-voice` only when the user says they want no voice.
 7. **Do not edit `lifts/` or `out/`.** Change `capture.json` or `film.json` and run the command again.
 
 ## 1. Understand the feature
@@ -127,7 +127,9 @@ Then **open every picture in `my-film/out/stills/` and look at it.** Lint cannot
 
 Change the file and repeat. Lint and stills take seconds, so do most of the work here.
 
-## 5. Music, if the user gave you a song
+## 5. Music and voice
+
+With no song of the user's, do nothing: `draft` and `render` play one of the songs that come with Product Demo. If the user gave you a song:
 
 ```bash
 product-demo song my-film --music song.mp3
@@ -135,9 +137,9 @@ product-demo song my-film --music song.mp3
 
 This cuts the film to the song and puts its drop on the big moment. Read `docs/music.md`. Then run `lint` and `stills` again, because the shots have new lengths, and fix what changed. You cannot hear whether the beat is right. Ask the user to listen to `my-film/out/song-preview.m4a`, or say in your hand-over that nobody has.
 
-### Voiceover, if the user wants one
+### Voiceover
 
-Use recordings the user gives you, or `product-demo voice`, which records `voice.json` with the user's own ElevenLabs account. It sends the lines to ElevenLabs and uses the user's credits, so ask first, and show them the lines. The user picks the voice, and sets `ELEVENLABS_API_KEY` themselves. Never ask for the key in chat, and never write it in a file. Do this after the song. See `docs/music.md`.
+`render` stops without one. Write one short line for each scene and show the user the lines. Use recordings the user gives you, or `product-demo voice`, which records `voice.json` with the user's own ElevenLabs account. It sends the lines to ElevenLabs and uses the user's credits, so ask first. The user picks the voice, and sets `ELEVENLABS_API_KEY` themselves. Never ask for the key in chat, and never write it in a file. Do this after the song. See `docs/music.md`.
 
 ## 6. Draft
 
@@ -161,7 +163,7 @@ Look for an empty frame at a cut, two cards in each other's way, a move that is 
 product-demo render my-film
 ```
 
-Add `--voice <file or folder>` or `--master` if the user wants them. Use `--music <file>` only for a film you did not cut to a song. Look at `out/poster.png` and a few frames of `out/film.mp4`.
+Lines made by `product-demo voice` are used by themselves. Add `--voice <file or folder>` for the user's own recordings, and `--master` if they want it. Use `--music <file>` only for a film you did not cut to a song. Look at `out/poster.png` and a few frames of `out/film.mp4`.
 
 Tell the user:
 

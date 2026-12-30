@@ -9,6 +9,10 @@ Product Demo is under the [MIT licence](LICENSE). It includes or installs the wo
 | [Inter](https://github.com/rsms/inter), copyright 2016 The Inter Project Authors | `film/template/fonts/Inter-Variable.ttf`, `examples/tasks/app/inter.woff2` (a subset) | SIL Open Font License 1.1: [film copy](film/template/fonts/OFL-Inter.txt), [example copy](examples/tasks/app/OFL-Inter.txt) |
 | [IBM Plex Mono](https://github.com/IBM/plex), copyright 2017 IBM Corp., with Reserved Font Name "Plex" | `film/template/launch/fonts/IBMPlexMono-Medium.woff2`, unchanged from the `@ibm/plex-mono` 2.5.0 package | SIL Open Font License 1.1: [licence text](film/template/launch/fonts/OFL-IBMPlexMono.txt) |
 
+## Music, included
+
+The 14 songs in `music/` were made for Product Demo with [Suno](https://suno.com). You can use them in the films you make with Product Demo.
+
 ## Installed from npm
 
 | Package | Licence |

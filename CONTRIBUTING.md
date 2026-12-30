@@ -35,6 +35,7 @@ This makes a `.tgz` file. In the app's folder, run `npm install --save-dev <path
 | `film/<style>.html` | The page that draws one style |
 | `film/template/` | What the styles share. `styles.mjs` lists them. |
 | `film/template/<style>/` | One style: its `film.json` rules, its lint and its drawing code |
+| `music/` | The songs a film gets when it has none of its own |
 | `render.mjs` | Turns the film page into a video |
 | `examples/tasks/` | The example app and its `launch` film |
 | `examples/tasks/styles/<style>/` | The files another style puts over it |
