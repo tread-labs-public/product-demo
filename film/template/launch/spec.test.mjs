@@ -95,6 +95,8 @@ test('the lifts: a missing lift, a missing part, an image fallback and misaligne
   one(FILM, 'SPEC_STATES_MISALIGNED', 'hero', /"bar-done" is 520 x 40, "bar-active" 520 x 36/, big);
   one(FILM, 'LIFTS_FAILED', null, /count: no such element/, { ...INDEX, failures: ['count: no such element'] });
   one(edit((f) => { f.shots.setup.roll.from = '$1,284'; }), 'SPEC_ROLL_TEXT', 'setup', /the same characters but digits/);
+  const field = structuredClone(INDEX); field.lifts[FILM.shots.setup.end].regions[FILM.shots.setup.regions.value].tag = 'input';
+  one(FILM, 'SPEC_ROLL_TEXT', 'setup', /is a field/, field);
 });
 
 test('highlights name parts: a raw box for a hole, the cursor or a dive is refused; { part, text } must be said once', () => {
@@ -108,6 +110,8 @@ test('highlights name parts: a raw box for a hole, the cursor or a dive is refus
   one(to('month'), 'SPEC_REGION_MISSING', 'resolve', /"month" matches 0 places in "note" part "title"/);
   one(to('e'), 'SPEC_REGION_AMBIGUOUS', 'resolve', /"e" matches 3 places in "note" part "title" \(it reads "Your week is half planned"\)/);
   one(to('week', { pad: 2 }), 'SPEC_SCHEMA', 'resolve', /^layout\.pointer\.to: /);
+  const reads = (n) => { const x = structuredClone(INDEX); x.lifts.note.regions.title.text = 'Your week '.padEnd(n, 'x'); return validate(to('month'), x).map((e) => e.code); };
+  assert.deepEqual([reads(300), reads(200)], [['SPEC_REGION_MISSING'], []], 'a long part is checked, and one 0.1.0 cut at 200 characters is not');
 });
 
 test('every time sits inside its own scene', () => {

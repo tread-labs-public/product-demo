@@ -6,7 +6,8 @@
 .x-layer { position: absolute; left: 0; top: 0; }
 .x-bg, .x-world { width: 1920px; height: 1080px; overflow: hidden; }
 .x-cam { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-.x-card { position: absolute; overflow: hidden; }
+/* The outline smooths a tilted card's edge: without a graphics card, Chrome draws the edge of a layer in hard steps. */
+.x-card { position: absolute; overflow: hidden; outline: 1px solid transparent; }
 .x-shadow { position: absolute; }
 .x-card-inner { position: absolute; }
 .x-part { position: absolute; left: 0; top: 0; }

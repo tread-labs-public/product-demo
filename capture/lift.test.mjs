@@ -178,7 +178,7 @@ await page.focus('.inp');
 const meta = await liftElement(page, '.paper', {
   name: 'notif',
   outDir: OUT,
-  parts: { title: '.title', button: '.btn', chip: '.chip', canvas: 'canvas', icon: 'svg', card: ':scope' },
+  parts: { title: '.title', button: '.btn', chip: '.chip', canvas: 'canvas', icon: 'svg', card: ':scope', field: '.inp', pass: '.pass' },
 });
 // The control for the tree-shake: the same lift with every live rule kept.
 const full = await liftElement(page, '.paper', { name: 'notif-full', outDir: OUT, parts: { title: '.title' }, shake: false });
@@ -232,6 +232,9 @@ assert.ok(scripts.every((s) => s.includes('text/x-lift-inert')), 'only inert sib
 assert.ok(!/ on\w+=|MuiTouchRipple-ripple/.test(markup), 'no handlers, ripple removed');
 assert.ok(!/hunter2|csrf-1234567890/.test(markup) && markup.includes('value="xxxxxxx"'), 'no password or hidden value is written');
 assert.ok(markup.includes('value="Table 14"') && markup.includes('data-lift-part="card"'), 'input value + parts kept');
+assert.deepEqual([meta.parts.field.text, meta.parts.pass.text], ['Table 14', ''], 'a part reads what is typed into it, never a password');
+assert.match(meta.parts.card.text, /Send Table 14/, 'so does a part around the field, in reading order');
+assert.doesNotMatch(await readFile(join(meta.dir, 'parts.json'), 'utf8'), /hunter2|csrf|xxxxxxx/);
 assert.ok(meta.parts.button.box.w > 0 && meta.parts.card.box.x === 0, 'parts measured');
 assert.equal(meta.root.transformOrigin, '380px 0px');
 // CDP reports the font file's internal name: the 400 face and Lift Test Sans are Inter, the 600 face is IBM Plex Mono.
@@ -354,6 +357,18 @@ test('framework CSS: @property defaults reach the lift, and nested rules are res
   assert.match(css, /gap: 12\.8px/);
   const f = await checkFidelity(meta.dir, { browser });
   assert.ok(f.pass, `ssim ${f.ssim}, tile ${f.tile}`);
+});
+
+test('a layered !important cannot bring a neighbour back: the copy starts at the top of its box', { timeout: 60_000 }, async (t) => {
+  const browser = await launchChrome();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
+  await page.setContent(`<!doctype html><style>@layer base, utilities; @layer utilities { .flex\\! { display: flex !important } } aside { position: sticky; height: 300px; width: 200px } main { width: 400px }</style>
+<div style="display: flex"><aside class="flex!">Menu</aside><main>Article</main></div>`);
+  const meta = await liftElement(page, 'main', { name: 'layered', outDir: OUT });
+  await page.goto('file://' + join(meta.dir, 'fragment.html'));
+  await page.evaluate(() => window.__liftReady.then(() => {}));
+  assert.equal(await page.locator('[data-lift-root]').evaluate((m) => m.getBoundingClientRect().y - m.closest('[data-lift-shell]').getBoundingClientRect().y), 0);
 });
 
 // One page, one card: each piece is drawn in strong colours, so that the tile check sees it if it is lost.

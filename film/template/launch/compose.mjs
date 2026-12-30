@@ -382,7 +382,7 @@ async function buildScene(stage, K, shot, { lifts, parts, T, id }) {
       roll.cols.forEach((c, j) => {
         const lt = clamp01((t - tr.at - j * st) / span);
         const u = Math.min(1.12, Math.max(0, tr.p(tr.at + lt * tr.dur)));
-        c.strip.style.transform = `translateY(${-(c.d0 + c.n * u) * roll.lh}px)`;
+        c.strip.style.transform = `translateY(${-(c.d0 + c.n * u) * roll.step}px)`;
       });
     }
   };

@@ -128,6 +128,7 @@ export function plan(film) {
     const at = starts[i], end = starts[i + 1], land = at + (i ? 0 : OVERVIEW) + 32, touch = end - back;
     shots.push({ id: `step-${i + 1}`, at, end, still: step.action === 'press' ? touch - 6 : land + 16, step, land, touch });
   });
-  shots.push({ id: 'proof', at: starts.at(-1), end: close, still: hit }, { id: 'close', at: close, end: frames, still: frames - 20 });
+  // the hit is where the figure lands; a chart's last point and its label take until frame 72 of the shot (evidence.mjs)
+  shots.push({ id: 'proof', at: starts.at(-1), end: close, still: Math.min(Math.max(hit, starts.at(-1) + 73), close - 16) }, { id: 'close', at: close, end: frames, still: frames - 20 });
   return { frames, shots, hit };
 }

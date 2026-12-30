@@ -11,6 +11,7 @@ import { accentAt } from './text.mjs';
 import { FPS, merge, scenesOf } from './compose.mjs';
 import { ease } from './ease.mjs';
 import { soundtrackProblems } from '../grid.mjs';
+import { isCut } from '../mount.mjs';
 
 const BOOKENDS = ['title', 'end'];
 
@@ -289,14 +290,15 @@ export function validate(film, index) {
           if (!P) { err('SPEC_REGION_MISSING', id, `${path}: "${n}" has no part "${part}" (parts: ${Object.keys(X.regions).join(', ') || 'none'})`); continue; }
           // the camera, a light and the cursor all measure the part in the end lift
           if (X === B && !(P.w > 0 && P.h > 0)) { err('SPEC_REGION_MISSING', id, `${path}: part "${part}" is ${P.w} x ${P.h} in "${n}", so there is nothing to show`); continue; }
-          // the words, once, in the part's text (parts.json keeps 200 characters: past that, the page's resolver decides)
-          const said = typeof P.text === 'string' && P.text.length < 200 && isTextRef(r) ? places(P.text, r.text.replace(/\s+/g, ' ').trim()) : 1;
-          if (said !== 1) err(said ? 'SPEC_REGION_AMBIGUOUS' : 'SPEC_REGION_MISSING', id, `${path}: "${r.text}" matches ${said} places in "${n}" part "${part}" (it reads "${P.text}"): name a run of its text that is there once`);
+          // the words, once, in the part's text (if parts.json cut it, the page's resolver decides)
+          const said = typeof P.text === 'string' && !isCut(P.text) && isTextRef(r) ? places(P.text, r.text.replace(/\s+/g, ' ').trim()) : 1;
+          if (said !== 1) err(said ? 'SPEC_REGION_AMBIGUOUS' : 'SPEC_REGION_MISSING', id, `${path}: "${r.text}" matches ${said} places in "${n}" part "${part}" (it reads "${P.text.slice(0, 120)}"): name a run of its text that is there once`);
         }
       }
       const v = typeof s.regions?.value === 'string' ? own(B.regions, s.regions.value) : null;
-      if (v && plain(s.roll) && merged(s).reveal.type === 'roll' && v.text !== s.roll.from && v.text !== s.roll.to) {
-        err('SPEC_ROLL_TEXT', id, `"${s.regions.value}" reads "${v.text}", not "${s.roll.from}" or "${s.roll.to}"`);
+      if (v && plain(s.roll) && merged(s).reveal.type === 'roll') {
+        if (/^(input|textarea)$/.test(v.tag)) err('SPEC_ROLL_TEXT', id, `"${s.regions.value}" is a field, and the digits in a field cannot roll: name a part that is plain text`);
+        else if (v.text !== s.roll.from && v.text !== s.roll.to) err('SPEC_ROLL_TEXT', id, `"${s.regions.value}" reads "${v.text}", not "${s.roll.from}" or "${s.roll.to}"`);
       }
     }
   }

@@ -259,7 +259,6 @@ export async function capture(projectDir, { log = () => {}, timeout = 15_000, st
       const late = new Promise((_, no) => { timer = setTimeout(() => no(new CaptureError('STEP_TIMEOUT', `${at}: not done after ${stepLimit / 1000} s. The page may be stuck`)), stepLimit); });
       return Promise.race([work(), late]).finally(() => clearTimeout(timer));
     };
-    const unstable = (e) => e.code === 'FIDELITY_FAIL' || /element kept changing/.test(e.message);
 
     if (config.steps[0].goto === undefined) await limited('start', () => open(server ? '/' : base, 'start')).catch((e) => { throw new CaptureError(e.code ?? 'STEP_FAILED', tidy(e.detail ?? firstLine(e))); });
     for (const [i, s] of config.steps.entries()) {
@@ -275,11 +274,17 @@ export async function capture(projectDir, { log = () => {}, timeout = 15_000, st
           else if (verb === 'fill') await (await one(page, s.fill, at)).fill(s.value);
           else {
             const keepHover = i > 0 && config.steps[i - 1].hover !== undefined; // a hover right before a lift stays on
-            const entry = await lift(s, at, keepHover).catch(async (e) => { // a late frame can spoil one shot: try once more
-              if (!unstable(e)) throw e;
-              await page.waitForTimeout(500);
-              return lift(s, at, keepHover);
-            });
+            const until = Date.now() + timeout;
+            let entry, retried = false;
+            while (!entry) {
+              entry = await lift(s, at, keepHover).catch(async (e) => {
+                // An animation can end: wait for that, as for any element. A late frame can spoil one copy: try once more.
+                const again = /element kept changing/.test(e.message) ? Date.now() < until : e.code === 'FIDELITY_FAIL' && !retried;
+                if (!again) throw e;
+                retried ||= e.code === 'FIDELITY_FAIL';
+                await page.waitForTimeout(500);
+              });
+            }
             report.lifts[s.lift] = { ...entry, step: i + 1 };
             say(`lifted ${s.lift}  ${Math.round(entry.size.w)} x ${Math.round(entry.size.h)}`);
             for (const w of entry.warnings) say(`  warning: ${w}`);

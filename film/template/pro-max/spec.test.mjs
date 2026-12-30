@@ -86,6 +86,7 @@ test('plan: every goal and number of steps runs without a gap, and holds make a 
     shots.forEach((s, i) => {
       assert.equal(s.at, i ? shots[i - 1].end : 0);
       assert.ok(s.still > s.at && s.still < s.end, `${goal} ${s.id}`);
+      if (s.id === 'proof') assert.ok(s.still - s.at > 72, `${goal}: the poster waits for the chart's last point`);
       if (s.step) assert.ok(s.at < s.land && s.land < s.touch && s.touch < s.end);
     });
     assert.ok(hit > shots.at(-2).at && hit < shots.at(-2).end);

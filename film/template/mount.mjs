@@ -1,6 +1,14 @@
 // Mounting lifted fragments (capture/lift.mjs output) into a page. capture/lift.mjs embeds liftMount.toString() into
 // every fragment.html, so its fidelity check exercises the code the film runs.
 
+/** How much of a part's text parts.json keeps, in characters. */
+export const TEXT_LIMIT = 10_000;
+/** Whether parts.json may hold only the start of this text. Version 0.1.0 kept 200 characters. */
+export const isCut = (text) => text.length >= TEXT_LIMIT || text.length === 200;
+
+/** The types of field whose value is words on the screen. Not a password, a hidden field or a date, which shows another way. */
+export const TYPED = /^(text|search|email|url|tel|number|button|submit|reset|textarea)$/;
+
 // Mounts a lift into host's open shadow root (film CSS and fragment CSS never meet): stylesheet
 // first, then the XHTML markup; resolves when the CSS, the faces it uses and its images are ready.
 // Returns the [data-lift-shell] element.
