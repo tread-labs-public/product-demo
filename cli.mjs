@@ -20,11 +20,12 @@ const HELP = `product-demo: turn a web app's real screens into a short launch fi
   product-demo song <dir>       cut the film to a song, its drop on the big moment
       --music <file>        the song; leave it out after you change film.json or song.json
       --bpm <number>        its tempo, if the measured one is wrong
-  product-demo voice <dir>      record voice.json with ElevenLabs, on your own account
+  product-demo voice <dir>      record voice.json with ElevenLabs, on your own account; asks for your key
+      --built-in            with this computer's voice: no key, but the result may not be as good
   product-demo lint <dir>       check film.json and brand.json
   product-demo stills <dir>     one picture per beat, in out/stills/
   product-demo draft <dir>      a quick preview, out/draft.mp4 (also takes --music and --voice)
-  product-demo render <dir>     the finished film, out/film.mp4 and out/poster.png; it needs a voiceover
+  product-demo render <dir>     the finished film, out/film.mp4 and out/poster.png; asks for a voiceover
       --music <file>        your own music, in place of the song that comes with Product Demo
       --voice <file>        your own voiceover, or a folder with one recording per scene;
                             leave it out after product-demo voice
@@ -123,10 +124,25 @@ async function song(dir, { music, bpm }) {
   await (await import('./audio/soundtrack.mjs')).setSong(dir, film, { file, bpm: bpm && Number(bpm), read: readOr, fail, log: (line) => console.log(printable(line)) }).catch(toWriteError);
 }
 
-async function voice(dir) {
-  const film = await filmOf(dir, true), log = (line) => console.log(printable(line));
-  const folder = await (await import('./audio/record.mjs')).record(dir, film, { key: process.env.ELEVENLABS_API_KEY?.trim(), read: readOr, fail, log }).catch(toWriteError);
-  log(`recorded in ${folder}\nnext: npx product-demo draft ${quoted(dir)}`);
+const stopped = () => fail('VOICE_NEEDED', 'no voiceover was chosen, so no film was made');
+
+async function recordLines(dir, builtIn) {
+  const film = await filmOf(dir, true), log = (line) => console.log(printable(line)), asks = await import('./audio/ask.mjs');
+  let key = process.env.ELEVENLABS_API_KEY?.trim();
+  if (asks.canAsk()) {
+    const file = join(dir, 'voice.json'), had = await readOr(file) ?? {}, { clockOf, tidy } = await import('./audio/soundtrack.mjs');
+    if (!had.lines || (!builtIn && !had.voice)) {
+      if ((await lstat(file).catch(() => null))?.isSymbolicLink()) fail('OUT_LINK', `${file} is a link: remove it, so your lines are saved inside the project`);
+      await writeFile(file, `${tidy(await asks.completeScript(had, clockOf(film).scenes, { builtIn }, stopped))}\n`).catch(toWriteError);
+    }
+    key ||= () => asks.askKey(stopped);
+  }
+  return (await import('./audio/record.mjs')).record(dir, film, { key, builtIn, read: readOr, fail, log }).catch(toWriteError);
+}
+
+async function voice(dir, o) {
+  const folder = await recordLines(dir, Boolean(o['built-in']));
+  console.log(printable(`recorded in ${folder}\nnext: npx product-demo draft ${quoted(dir)}`));
 }
 
 /** Pictures of an older film.json must not outlive a failed check. */
@@ -150,15 +166,21 @@ async function init(dir, { style = DEFAULT_STYLE }) {
   console.log(`made ${dir}\nnext: npx product-demo capture ${quoted(dir)}`);
 }
 
-/** The sound options for render.mjs. A film without a voice must be asked for, so nobody ships a silent one by mistake. */
-function sounds(dir, o, { draft = false } = {}) {
+/** The sound options for render.mjs. A film without a voice must be asked for, so nobody ships a silent one by mistake:
+ *  a person at a terminal gets the choices, and an agent an error that says what to ask. */
+async function sounds(dir, o, { draft = false } = {}) {
   if (o.voice !== undefined && o['no-voice']) fail('USAGE', 'use --voice or --no-voice, not both');
   const recorded = join(dir, 'voice');
-  const voice = o['no-voice'] ? undefined : o.voice ?? (existsSync(join(recorded, 'takes.json')) ? recorded : undefined);
+  let voice = o['no-voice'] ? undefined : o.voice ?? (existsSync(join(recorded, 'takes.json')) ? recorded : undefined);
   if (voice === undefined && !o['no-voice']) {
-    const how = `write voice.json and run product-demo voice ${quoted(dir)} with your own ElevenLabs key, or give your own recording with --voice <file>`;
-    if (!draft) fail('VOICE_NEEDED', `the film has no voiceover: ${how} (--no-voice renders without one)`);
-    console.warn(`product-demo: VOICE_NEEDED: this draft has no voiceover, and render needs one: ${how}`);
+    const { NEEDED, canAsk, chooseVoice } = await import('./audio/ask.mjs');
+    const needed = `${NEEDED}. Then run product-demo voice ${quoted(dir)} for 1, add --built-in for 2, or render with --voice <file> for 3 or --no-voice for 4`;
+    if (draft) console.warn(`product-demo: VOICE_NEEDED: ${needed}`);
+    else if (!canAsk()) fail('VOICE_NEEDED', needed);
+    else {
+      const choice = await chooseVoice(stopped);
+      if (choice !== 'none') voice = choice.file ?? await recordLines(dir, choice === 'built-in');
+    }
   }
   return Object.entries({ music: o.music, voice }).flatMap(([k, v]) => (v === undefined ? [] : [`--${k}`, resolve(v)]));
 }
@@ -170,11 +192,11 @@ const COMMANDS = {
     options: ['style'] },
   capture: { run: async (dir) => (await import('./capture/capture.mjs')).capture(dir, { log: (line) => console.log(printable(line)) }) },
   song: { run: song, options: ['music', 'bpm'] },
-  voice: { run: voice },
+  voice: { run: voice, options: ['built-in'] },
   lint: { run: check },
   stills: { run: stills },
-  draft: { options: ['music', 'voice', 'no-voice'], run: (dir, o) => render(dir, ['--draft', ...sounds(dir, o, { draft: true })]) },
-  render: { options: ['music', 'voice', 'no-voice', 'master'], run: (dir, o) => render(dir, [...sounds(dir, o), ...(o.master ? ['--master'] : [])]) },
+  draft: { options: ['music', 'voice', 'no-voice'], run: async (dir, o) => render(dir, ['--draft', ...await sounds(dir, o, { draft: true })]) },
+  render: { options: ['music', 'voice', 'no-voice', 'master'], run: async (dir, o) => render(dir, [...await sounds(dir, o), ...(o.master ? ['--master'] : [])]) },
 };
 
 async function main() {
@@ -183,7 +205,7 @@ async function main() {
   let values, positionals;
   try {
     ({ values, positionals } = parseArgs({ allowPositionals: true, options: { help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' },
-      music: { type: 'string' }, voice: { type: 'string' }, 'no-voice': { type: 'boolean' }, master: { type: 'boolean' }, style: { type: 'string' }, bpm: { type: 'string' } } }));
+      music: { type: 'string' }, voice: { type: 'string' }, 'no-voice': { type: 'boolean' }, 'built-in': { type: 'boolean' }, master: { type: 'boolean' }, style: { type: 'string' }, bpm: { type: 'string' } } }));
   } catch (e) { fail('USAGE', e.message); }
   if (values.version) { console.log(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version); return; }
   if (values.help || (!positionals.length && !Object.keys(values).length)) { console.log(HELP); return; }

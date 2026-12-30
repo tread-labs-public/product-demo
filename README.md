@@ -43,15 +43,20 @@ npx product-demo draft my-film
 
 Your preview is `my-film/out/draft.mp4`. It has music, and no voice yet.
 
-The finished film needs a voiceover. Write one line for each scene in `my-film/voice.json`, as [docs/music.md](docs/music.md#record-the-lines-with-elevenlabs) shows. Then use your own ElevenLabs key:
+Now make the finished film:
 
 ```bash
-export ELEVENLABS_API_KEY='<your key>'
-npx product-demo voice my-film
 npx product-demo render my-film
 ```
 
-No ElevenLabs account? Record yourself and use `render my-film --voice <file>`. To leave the voice out on purpose, use `--no-voice`.
+It asks how you want the voiceover, then for your lines:
+
+1. **ElevenLabs (recommended).** The best sound. It asks for your own API key, and does not save it.
+2. **Your computer's built-in voice.** No key needed, but **the result may not be as good as ElevenLabs**. It works on macOS, and on Linux with `espeak-ng`.
+3. **Your own recording.**
+4. **No voiceover.**
+
+A coding agent asks you the same question before it starts.
 
 Your video is `my-film/out/film.mp4`. Everything runs on your machine. Nothing is uploaded, unless you choose to [record a voiceover with ElevenLabs](docs/music.md#record-the-lines-with-elevenlabs).
 
@@ -109,7 +114,7 @@ Put `npx` before each one, unless you installed Product Demo globally.
 | `product-demo init <dir>` | Copies an example into a new or empty folder. `--style <name>` picks which one. |
 | `product-demo capture <dir>` | Runs `capture.json` and saves the lifts |
 | `product-demo song <dir> --music <file>` | Cuts the film to a song. See [Music and voice](#music-and-voice). |
-| `product-demo voice <dir>` | Records the lines in `voice.json` with your own ElevenLabs account. See [docs/music.md](docs/music.md#record-the-lines-with-elevenlabs). |
+| `product-demo voice <dir>` | Records the lines in `voice.json` with your own ElevenLabs account, and asks for your key. `--built-in` uses your computer's voice and needs no key, but the result may not be as good. See [docs/music.md](docs/music.md#record-the-lines-with-elevenlabs). |
 | `product-demo lint <dir>` | Checks `film.json` and `brand.json` against your lifts |
 | `product-demo stills <dir>` | Saves one picture for each beat, in `out/stills/` |
 | `product-demo draft <dir>` | Makes a quick preview without motion blur, `out/draft.mp4` |
@@ -123,7 +128,7 @@ Put `npx` before each one, unless you installed Product Demo globally.
 |---|---|
 | `--music <file>` | Plays your music, in place of the song that comes with Product Demo. For a film that is not cut to a song. |
 | `--voice <file>` | Adds your voiceover: one file, or a folder with one recording for each scene. Lines made by `product-demo voice` are used without it. |
-| `--no-voice` | Makes the film without a voiceover. Without this, `render` stops when there is no voice. |
+| `--no-voice` | Makes the film without a voiceover. Without this, `render` asks for one, or stops where it cannot ask. |
 | `--master` | Also makes `out/film-master.mp4` at 1920 x 1080 |
 
 A command that fails prints `product-demo: <CODE>: <detail>` and exits with 1. [docs/errors.md](docs/errors.md) says what to do for each code.
@@ -132,7 +137,7 @@ A command that fails prints `product-demo: <CODE>: <detail>` and exits with 1. [
 
 Every film gets music. Product Demo comes with 14 songs, and picks one for each project. You need no account for this.
 
-Every finished film needs a voiceover too. `render` stops without one, unless you add `--no-voice`.
+Every finished film needs a voiceover too. `render` asks how to make one, unless you add `--no-voice`.
 
 To cut the film to a song of your own, so its drop lands on the film's big moment:
 
@@ -147,7 +152,7 @@ To only play your own song under the film, leave out `song` and use `render --mu
 
 **You must have the right to use these files in your video.** Buying a song, or hearing it on a streaming service, does not by itself give you that right.
 
-For a voiceover, use your own recordings, or let `product-demo voice` make them with your own ElevenLabs account. That sends the lines you wrote to ElevenLabs, and uses your credits.
+For a voiceover, use your own recordings, or let `product-demo voice` make them with your own ElevenLabs account. That sends the lines you wrote to ElevenLabs, and uses your credits. With no key, `product-demo voice --built-in` uses your computer's voice. The result may not be as good.
 
 [docs/music.md](docs/music.md) has the rest.
 

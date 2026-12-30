@@ -3,7 +3,7 @@
 Every film has its own sound effects, music and a voiceover.
 
 - **Music** is there from the start. Product Demo comes with 14 songs in its `music/` folder. `draft` and `render` pick one for each project, and print its name. The same project folder always gets the same song.
-- **The voiceover** is yours to add. Bring recordings, or let ElevenLabs make them on your own account. `render` stops with `VOICE_NEEDED` without one. `--no-voice` makes a film without a voice.
+- **The voiceover** is yours to add. Bring recordings, let ElevenLabs make them on your own account, or use your computer's built-in voice, which may not be as good. In a terminal, `render` asks which. Where it cannot ask, it stops with `VOICE_NEEDED`. `--no-voice` makes a film without a voice.
 
 To choose another of the 14, give its path: `--music node_modules/@tread-labs/product-demo/music/music-3.m4a`. The numbers go from 1 to 14.
 
@@ -128,7 +128,7 @@ Both work with `draft` too, and with a song.
 
    `model` is optional. The default is `"eleven_v4"`.
 
-2. Put your key in the environment. Do not write it in a project file.
+2. Put your key in the environment, or let the next command ask for it. It does not show the key or save it. Do not write the key in a project file.
 
    ```bash
    export ELEVENLABS_API_KEY='<your key>'
@@ -148,6 +148,18 @@ The recordings go into `voice/`. Run the command again after you change a line: 
 Cut the film to its song before you record. That can change how long each scene is. A line of two to seven words fits most scenes.
 
 Check that your ElevenLabs plan lets you use the voice in your video.
+
+### Use your computer's built-in voice
+
+```bash
+npx product-demo voice my-film --built-in
+```
+
+This needs no account and no key, and sends nothing. **The result may not be as good as ElevenLabs.** It reads the same `voice.json`, without the need for a `voice`. It uses `say` on macOS and [`espeak-ng`](https://github.com/espeak-ng/espeak-ng) on Linux, which you install yourself. It does not work on Windows.
+
+If your AI assistant can make speech itself, it can save one file for each scene in a folder instead. Then use `--voice <folder>`.
+
+Check that the voice you use may be used in your video.
 
 ## The mix
 

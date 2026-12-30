@@ -58,6 +58,21 @@ Then plan the story:
 
 Show the user this plan if they are there to answer. A change is cheap now.
 
+### Ask about the voiceover
+
+Ask this now, before you capture. Do not skip it, and do not choose for the user. **Use your question tool**, the one that shows choices to pick from (`AskUserQuestion` in Claude Code). If you have none, ask in chat and wait for the answer.
+
+> **How should the voiceover be made?** A voiceover makes the film much easier to follow.
+
+| Choice | What to say about it |
+|---|---|
+| **ElevenLabs (Recommended)** | The best sound. You need your own ElevenLabs API key. |
+| **Built-in AI voice** | No key needed. **The result may not be as good as ElevenLabs.** |
+| **My own recording** | You give one sound file, or one for each scene. |
+| **No voiceover** | Music and sound effects only. |
+
+Always tell the user that the built-in voice may not be as good, in the choice itself. If nobody is there to answer, use the built-in voice, and say so and that it may not be as good when you hand over.
+
 ## 2. Capture
 
 ```bash
@@ -139,7 +154,12 @@ This cuts the film to the song and puts its drop on the big moment. Read `docs/m
 
 ### Voiceover
 
-`render` stops without one. Write one short line for each scene and show the user the lines. Use recordings the user gives you, or `product-demo voice`, which records `voice.json` with the user's own ElevenLabs account. It sends the lines to ElevenLabs and uses the user's credits, so ask first. The user picks the voice, and sets `ELEVENLABS_API_KEY` themselves. Never ask for the key in chat, and never write it in a file. Do this after the song. See `docs/music.md`.
+`render` stops without one. Do this after the song, in the way the user chose. If you have not asked yet, [ask now](#ask-about-the-voiceover). Write one short line for each scene in `voice.json`, and show the user the lines. See `docs/music.md`.
+
+- **ElevenLabs:** it sends the lines to ElevenLabs and uses the user's credits. The user picks the voice. If `ELEVENLABS_API_KEY` is not set, ask the user to run `npx product-demo voice my-film` in their own terminal: it asks for the key, does not show it and does not save it. Never ask for the key in chat, and never write it in a file.
+- **Built-in AI voice:** if you have a speech tool of your own, make one sound file for each scene with it, named `01.mp3`, `02.mp3` and so on, in a folder such as `my-film/lines`, and render with `--voice my-film/lines`. If you have none, run `product-demo voice my-film --built-in`, which uses the computer's voice. Say which one you used, and that it may not be as good as ElevenLabs.
+- **Their own recording:** render with `--voice <file or folder>`.
+- **No voiceover:** render with `--no-voice`.
 
 ## 6. Draft
 

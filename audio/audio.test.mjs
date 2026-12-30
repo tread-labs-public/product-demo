@@ -10,6 +10,7 @@ import * as launch from '../film/template/launch/spec.mjs';
 import * as proMax from '../film/template/pro-max/spec.mjs';
 import { wav } from '../film/template/sfx.mjs';
 import { STYLES, rulesOf } from '../film/template/styles.mjs';
+import { NEEDED, askKey, chooseVoice, completeScript } from './ask.mjs';
 import { arrange } from './arrange.mjs';
 import { measure } from './beats.mjs';
 import { mixFilm, mixFindings } from './mix.mjs';
@@ -247,6 +248,36 @@ test('record: one file for each scene, only what changed is sent, and the key go
   assert.ok(!said.join().includes(KEY) && !readFileSync(join(dir, 'voice/takes.json'), 'utf8').includes(KEY));
   writeFileSync(join(dir, 'voice/takes.json'), '{}');
   await assert.rejects(go(), /01-hook\.mp3 was not recorded by this command/);
+});
+
+test('the built-in voice needs no key and no voice ID, sends nothing, and says it may not sound as good', async (t) => {
+  const dir = temp(t), film = read('examples/tasks/styles/pixel-ember/film.json'), said = [];
+  talk(join(dir, 'take.wav'), 0.1, 1.5, 1.8);
+  const script = { lines: ['One.', 'Two.', 'Three.'] }, get = (f) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return f.endsWith('voice.json') ? script : null; } };
+  const go = (o) => record(dir, film, { builtIn: true, read: async (f) => get(f), fail: (code, detail) => { throw new Error(`${code}: ${detail}`); }, log: (l) => said.push(l),
+    send: () => assert.fail('nothing is sent'), here: async (text, out) => { said.push(text); cpSync(join(dir, 'take.wav'), out); }, ...o });
+  await go();
+  assert.deepEqual(readdirSync(join(dir, 'voice')).sort(), ['01-hook.mp3', '02-action.mp3', '03-result.mp3', 'takes.json']);
+  assert.match(said[0], /may not be as good as ElevenLabs/);
+  await go();
+  assert.equal(said.filter((l) => l === 'One.').length, 1, 'a line is recorded once');
+  await assert.rejects(go({ builtIn: false }), /voice: the ID/);
+});
+
+test('the questions: a wrong answer is asked again, leaving stops, and the key is typed hidden', async () => {
+  const typed = (...answers) => async (q, o) => { asked.push([q, o]); return answers.shift(); }, stop = () => { throw new Error('left'); };
+  let asked = [];
+  assert.match(NEEDED, /Ask the user.*may not be as good/);
+  assert.equal(await chooseVoice(stop, typed('9', '', '2')), 'built-in');
+  assert.equal(asked.length, 3);
+  assert.deepEqual(await chooseVoice(stop, typed('3', 'me.wav')), { file: 'me.wav' });
+  await assert.rejects(chooseVoice(stop, typed(null)), /left/);
+  const scenes = [{ id: 'a', at: 0 }, { id: 'b', at: 2 }];
+  assert.deepEqual(await completeScript({}, scenes, { builtIn: true }, stop, typed('One.', '', 'Two.')), { lines: ['One.', 'Two.'] });
+  assert.deepEqual(await completeScript({ lines: ['x', 'y'] }, scenes, { builtIn: false }, stop, typed('../no', 'madeUpVoice01')), { lines: ['x', 'y'], voice: 'madeUpVoice01' });
+  asked = [];
+  assert.equal(await askKey(stop, typed('', 'k')), 'k');
+  assert.ok(asked.every(([, o]) => o.hidden));
 });
 
 test('tidy: the same JSON, short lists on one line', () => {

@@ -140,7 +140,7 @@ test('render: a missing program, sound file or lift match is one clear line, and
 
 test('render needs a voiceover, or --no-voice', (t) => {
   const { dir } = project(t);
-  fails(['render', dir], /^product-demo: VOICE_NEEDED: .*ElevenLabs key.*--voice <file>.*--no-voice/);
+  fails(['render', dir], /^product-demo: VOICE_NEEDED: .*Ask the user.*ElevenLabs.*may not be as good.*--built-in.*--voice <file>.*--no-voice/);
   fails(['render', dir, '--voice', 'a.mp3', '--no-voice'], /^product-demo: USAGE: use --voice or --no-voice/);
   mkdirSync(join(dir, 'voice'));
   writeFileSync(join(dir, 'voice/takes.json'), '{}');
@@ -195,7 +195,7 @@ test('stills and draft: one picture per beat and a preview, in the project only'
   const draft = cli(['draft', dir]);
   assert.equal(draft.status, 0, draft.stderr);
   assert.match(draft.stdout, /^music: music-\d+\.m4a/m);
-  assert.match(draft.stderr, /VOICE_NEEDED: this draft has no voiceover/);
+  assert.match(draft.stderr, /VOICE_NEEDED: the film has no voiceover\. Ask the user/);
   assert.deepEqual(readdirSync(join(dir, 'out')).sort(), ['draft.mp4', 'stills']);
 });
 

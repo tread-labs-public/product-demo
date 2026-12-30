@@ -54,7 +54,8 @@ These codes have their own tables:
 | Code | What to do |
 |---|---|
 | `VOICE_SCRIPT` | `voice.json` is missing or has a mistake, or `voice/` holds a file this command did not make. The detail says which. See [music.md](music.md#record-the-lines-with-elevenlabs). |
-| `VOICE_NO_KEY` | Set `ELEVENLABS_API_KEY`. |
+| `VOICE_NO_KEY` | Set `ELEVENLABS_API_KEY`, or run the command in your own terminal, where it asks for the key. With no key, use `--built-in`. The result may not be as good. |
+| `VOICE_BUILT_IN` | The computer's voice did not work. It needs macOS, or `espeak-ng` on Linux, and ffmpeg. |
 | `VOICE_API` | ElevenLabs refused, or could not be reached. The detail has its answer: often a wrong key, an unknown voice, or no credits left. |
 | `VOICE_LINES` | A line is too long for its scene. Shorten it and run the command again. |
 
@@ -67,7 +68,7 @@ These codes have their own tables:
 | `CHROME_LAUNCH` | Install Google Chrome, or set `CHROME` to its path. In a container, see `PRODUCT_DEMO_NO_SANDBOX` in the README. |
 | `FFMPEG_MISSING` | Install ffmpeg, or set `FFMPEG` and `FFPROBE` to its two programs. |
 | `MUSIC_MISSING`, `VOICE_MISSING` | The sound file is not there, or holds no sound ffmpeg can read. |
-| `VOICE_NEEDED` | The film has no voiceover. Run `product-demo voice`, or give a recording with `--voice`. `--no-voice` renders without one. On a draft it is only a warning. See [music.md](music.md#add-a-voiceover). |
+| `VOICE_NEEDED` | The film has no voiceover, and there was no terminal to ask in, or you left the question. Run `product-demo voice`, add `--built-in` for your computer's voice (the result may not be as good), or give a recording with `--voice`. `--no-voice` renders without one. On a draft it is only a warning. See [music.md](music.md#add-a-voiceover). |
 | `VOICE_LONG` | The voice is too long for the film. Make the shots longer, or the script shorter. |
 | `VOICE_LINES` | The folder of recordings does not fit the film's scenes. The detail says which line, and by how much. See [music.md](music.md#add-a-voiceover). |
 | `MIX_LEVEL`, `MIX_VOICE`, `MIX_DROP` | Warnings. The film is too loud or too quiet, the voice is hard to hear over the music, or the song's drop misses the big moment. Listen to the film. |
