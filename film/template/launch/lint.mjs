@@ -3,7 +3,7 @@
 // detail } (shot a scene id or null for the film, at its first frame); legible is every text size it measured at the phone
 // width. It judges compose.mjs scheduleOf, the same tracks, text and beats the page plays. An error stops a render: only
 // real problems are errors. Style rules warn.
-import { CAPTION_MIN, FPS, STAGE, DISPLAY, centre, clampPad, directed, fit, scheduleOf, shotClock, track } from './compose.mjs';
+import { CAPTION_MIN, FPS, STAGE, DISPLAY, centre, clampPad, directed, fit, pointerBox, scheduleOf, shotClock, track } from './compose.mjs';
 import { bookendClock } from './bookends.mjs';
 import { darkAccent } from '../brand.mjs';
 import { ease, lerp } from './ease.mjs';
@@ -141,10 +141,11 @@ export function lint(film, index) {
     if (i && f - cutFrames[i - 1] < FPS / RULES.cuts.perSecond) warn('CUTS_PER_SECOND', shots[i + 1].id, `cuts at f${cutFrames[i - 1]} and f${f}, ${f - cutFrames[i - 1]} frames apart (at most ${RULES.cuts.perSecond} a second)`);
   });
 
-  // The end card: its click and its typed URL land inside it, then it holds (its length is the schema's, 4.2 to 5 s).
+  // The last element needs a still second before the film cuts.
   if (end >= 0) {
-    const { click, typed } = bookendClock('end', shots[end], film.motion, sch.durs[end], track), last = Math.max(click, typed);
-    if (last + RULES.endHold.hold > sch.durs[end] + 1e-6) error('END_HOLD', 'end', `the ${click > typed ? 'click' : 'URL'} lands at ${r2(last)} s of ${r2(sch.durs[end])} s, ${r2(sch.durs[end] - last)} s before the end (at least ${RULES.endHold.hold} s)`);
+    const { click, typed, tr } = bookendClock('end', shots[end], film.motion, sch.durs[end], track);
+    const last = tr.url ? Math.max(click, typed) : tr.logo.at + tr.logo.dur;
+    if (last + RULES.endHold.hold > sch.durs[end] + 1e-6) error('END_HOLD', 'end', `the ${!tr.url ? 'logo' : click > typed ? 'click' : 'URL'} lands at ${r2(last)} s of ${r2(sch.durs[end])} s, ${r2(sch.durs[end] - last)} s before the end (at least ${RULES.endHold.hold} s)`);
   }
 
   // The end card's own sizes: reported, not failed.
@@ -173,16 +174,17 @@ export function lint(film, index) {
     });
     // the click: the clicked part's height at the click
     const Pp = L.pointer, clickAt = Pp ? Pp.click ?? Pp.glide[0] + Pp.glide[1] : null;
+    const clickBox = Pp && pointerBox(K, index.lifts[sh.start]?.regions[Pp.to], cam.box(Pp.to));
     if (Pp && partOf(Pp.to)) {
-      const c = cam.at(clickAt), b = cam.box(Pp.to), d = r2(toDisplay(b.h * c.S));
+      const c = cam.at(clickAt), b = clickBox, d = r2(toDisplay(b.h * c.S));
       legible.push({ shot: sh.id, what: `click ${partOf(Pp.to)}`, px: d, min: RULES.legible.click });
     }
     // breathing room: the part it reads at its still, the part it clicks at the click (named parts; the page boxes words)
     const room = (b) => Math.min(Math.min(b.x, STAGE.w - b.x - b.w) / STAGE.w, Math.min(b.y, STAGE.h - b.y - b.h) / STAGE.h);
     const still = (sh.pacing?.beats ?? []).map((b) => b.at).filter((x) => x < (sh.pacing?.ui?.out?.[0] ?? Infinity)).at(-1) ?? sh.D / 2;
-    for (const [r, t, when] of [[sh.regions?.value, still, `its still (${r2(still)} s)`], [Pp?.to, clickAt, `its click (${clickAt} s)`]]) {
+    for (const [r, t, when, b] of [[sh.regions?.value, still, `its still (${r2(still)} s)`, lift.regions[sh.regions?.value]], [Pp?.to, clickAt, `its click (${clickAt} s)`, clickBox]]) {
       if (!isPart(r) || !lift.regions[r]) continue;
-      const q = room(cam.screen(cam.at(t), lift.regions[r]));
+      const q = room(cam.screen(cam.at(t), b));
       if (q < RULES.room.edge) warn('CRAMPED', sh.id, `${r} ${q < 0 ? 'runs off the stage' : `sits ${r2(q * 100)} % from the stage edge`} at ${when} (keep it at least ${RULES.room.edge * 100} % inside)`);
     }
     // highlights: a lights hole round a named part, its pad clamped as the page clamps it, never crosses a neighbour

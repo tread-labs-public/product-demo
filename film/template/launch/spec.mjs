@@ -9,6 +9,7 @@
 //                against the lift index (../spec.mjs buildIndex); index undefined checks the schema only
 import { accentAt } from './text.mjs';
 import { FPS, merge, scenesOf } from './compose.mjs';
+import { compileGraphic } from './graphic.mjs';
 import { ease } from './ease.mjs';
 import { soundtrackProblems } from '../grid.mjs';
 import { isCut } from '../mount.mjs';
@@ -69,7 +70,7 @@ const LAYOUT = obj({
     holes: list(obj({ region: target, on: span, off: span }, ['region', 'on'])) }),
   moves: list(obj({ at: num, dur: pos, ease: EASE, to: obj({ region: regionOrNull, box: box4, fit }, ['box']), tilt: vec3, creep: num, scrim: non,
     role: { vocab: ['primary', 'secondary', 'ambient'] }, antic }, ['at', 'dur', 'to'])),
-  swaps: list(obj({ region, at: num, dur: pos }, ['region', 'at', 'dur'])),
+  swaps: list(obj({ region, from: name, at: num, dur: pos }, ['region', 'at', 'dur'])),
   entrance: { vocab: ENTRANCES }, exit: { vocab: EXITS },
   emergeFrom: pos, emergeAt: vec2, whipDist: num, diveTo: target, diveZoom: pos,
   tilt: vec3, tiltFocus: vec3, tiltEase: EASE, tiltLag: non, tiltSettle: bool,
@@ -80,6 +81,8 @@ const LAYOUT = obj({
   pointer: obj({ from: vec2, to: target, tx: num, ty: num, glide: span, ease: EASE, arc: num, leave: span, leaveTo: vec2, fadeOut: span,
     click: num, press: name }, ['from', 'to', 'glide']),
   draw: obj({ region, at: num, dur: pos, ease: EASE }, ['region', 'at', 'dur']),
+  typing: obj({ part: name, text: leaf('up to 80 characters on one line', v => typeof v === 'string' && v.trim() && v.length <= 80 && !/[\r\n]/.test(v)), at: non, dur: pos }, ['part', 'text', 'at', 'dur']),
+  tint: obj({ region, at: non, color }, ['region', 'at']),
   covers: list(obj({ region, until: num, fade: pos }, ['region', 'until'])),
   scrim: non, scrimLead: pos, text: obj({ headline: vec2 }),
 });
@@ -91,13 +94,16 @@ const TEXT = obj({ font: { vocab: ['inter'] }, size: pos, weight: pos, tracking:
 const TYPE = obj({ headline: TEXT });
 const PACING = obj({ ui: obj({ in: nul(span), out: nul(span) }), reveal: nul(span), focus: nul(span), unfocus: nul(span),
   marks: nul(obj({ in: span, out: span })), beats: list(BEAT) });
-const SHOT = obj({ start: name, end: name, D: pos, overlap: non, omit: bool, regions: obj({ row: regionOrNull, value: name }),
+const GRAPHIC = { graphic: true };
+const SHOT = obj({ graphic: GRAPHIC, start: name, end: name, D: pos, overlap: non, omit: bool, regions: obj({ row: regionOrNull, value: name }),
   roll: obj({ from: str, to: str }, ['from', 'to']), read: obj({ px: pos, what: str }, ['px', 'what']),
   layout: LAYOUT, motion: MOTION, pacing: PACING, reveal: REVEAL, focus: FOCUS, type: TYPE }, ['start', 'end', 'D']);
-const TITLE = obj({ style: { vocab: ['sunrise'] }, D: pos, overlap: pos, text: str, accent: str, size: pos, y: num, tracking: num,
+const TITLE = obj({ graphic: GRAPHIC, style: { vocab: ['assemble', 'sunrise'] }, parts: list(name), D: pos, overlap: pos, text: str, accent: str, size: pos, y: num, tracking: num,
   rise: span, out: span, wipeEase: EASE, from: num, to: num, unlit: non, dimFrom: non, dim: non, beats: list(BEAT) }, ['style', 'D', 'text', 'accent']);
 // The end card's logo, button, address and fine print are brand.json's; these keys place and time them.
-const END = obj({ style: { vocab: ['horizon'] }, D: leaf('4.2 to 5 s', (v) => Number.isFinite(v) && v >= 4.2 && v <= 5), overlap: leaf('0: nothing follows the end card', (v) => v === 0),
+const PROOF = obj({ text: leaf('one short result of up to 30 characters', v => typeof v === 'string' && v.trim() && v.length <= 30 && !/[\n\r]/.test(v)),
+  accent: str, from: name }, ['text', 'accent']);
+const END = obj({ proof: PROOF, graphic: GRAPHIC, style: { vocab: ['signature', 'horizon'] }, D: num, overlap: leaf('0: nothing follows the end card', (v) => v === 0),
   buttonSize: pos, buttonY: num, logoY: num, logoW: pos, urlSize: pos, urlY: num, urlType: span,
   rise: span, from: num, to: num, logo: span, buttonIn: span, glide: span, click: num, pointerFrom: vec2, dim: non, beats: list(BEAT) }, ['style', 'D']);
 const CAPTION = obj({ text: str, accent: str, in: span, out: span, style: TEXT, at: vec2 }, ['text', 'accent', 'in', 'out']);
@@ -108,9 +114,9 @@ const TOP = obj({
   hit: obj({ shot: str, at: non }, ['shot', 'at']),
   lifts: leaf('a folder inside the project, such as "lifts"', (v) => typeof v === 'string' && /^[\w-][\w.-]*(\/[\w-][\w.-]*)*$/.test(v)),
   motion: MOTION, layout: LAYOUT, focus: FOCUS, reveal: REVEAL, background: obj({
-    type: { vocab: ['blowup'] }, base: color, lifts: list(name), gap: non, blur: non, brightness: non, saturate: non, anchor: vec2,
+    type: { vocab: ['ink', 'blowup'] }, base: color, lifts: list(name), gap: non, blur: non, brightness: non, saturate: non, anchor: vec2,
     parallax: num, scale: pos, zoomParallax: num, drift: num, vignette: non, grain: obj({ amp: non, fps: pos, seed: int }),
-  }, ['type', 'base', 'lifts']),
+  }, ['type', 'base']),
   soundtrack: leaf('', () => true), // ../grid.mjs checks it, below
   type: TYPE, bookends: obj({ title: TITLE, end: END }, ['end']), captions: list(CAPTION), shots: { shots: SHOT },
 }, ['style', 'hit', 'motion', 'layout', 'type', 'background', 'bookends', 'shots']);
@@ -123,6 +129,7 @@ const vocabWord = (v) => typeof v === 'string' && v;
 // ---------------------------------------------------------------- validate
 export function validate(film, index) {
   const errors = [];
+  const landings = [];
   const err = (code, shot, detail) => errors.push({ code, shot, at: null, detail });
   if (!plain(film)) { err('SPEC_SCHEMA', null, 'not an object'); return errors; }
   const where = (path) => { // the shot a path lies in, and the path inside it
@@ -133,6 +140,11 @@ export function validate(film, index) {
 
   const walk = (node, v, path) => {
     if (Array.isArray(node)) { if (!node[1](v)) at(path, 'SPEC_SCHEMA', `${JSON.stringify(v)}, not ${node[0]}`); return; }
+    if (node === GRAPHIC) {
+      try { compileGraphic(v, path === 'bookends.title.graphic' ? name => landings.push(name) : undefined); }
+      catch (e) { at(path, 'SPEC_SCHEMA', e.message); }
+      return;
+    }
     if (node === EASE) {
       if (typeof v !== 'string') { at(path, 'SPEC_SCHEMA', `${JSON.stringify(v)}, not an ease token`); return; }
       try { ease(v); } catch { at(path, 'VOCAB_GAP', `ease "${v}" (vocabulary: bezier(x1,y1,x2,y2) with x1 and x2 from 0 to 1, ae(out,in) from 0 to 100, spring(b) from 0 to 1, expoOut, expoIn, sineInOut, easyEase, linear)`); }
@@ -164,6 +176,7 @@ export function validate(film, index) {
   };
   walk(TOP, film, '');
   if (Object.hasOwn(film, 'soundtrack')) for (const what of soundtrackProblems(film.soundtrack)) err('SPEC_SCHEMA', null, what);
+  if (film.background?.type === 'blowup' && film.background.lifts === undefined) at('background.lifts', 'SPEC_SCHEMA', 'missing');
   if (Array.isArray(film.background?.lifts) && !film.background.lifts.length) err('SPEC_SCHEMA', null, 'background.lifts: name at least one lift, the world is drawn from it');
 
   // Copy: the accent once per caption or title line.
@@ -178,8 +191,22 @@ export function validate(film, index) {
     });
   };
   const BK = plain(film.bookends) ? film.bookends : {};
-  if (!plain(BK.title)) err('SPEC_SCHEMA', 'title', 'missing: the film opens on bookends.title { "style": "sunrise", "D", "text", "accent" }');
+  if (Number.isFinite(BK.end?.D)) {
+    const min = BK.end.style === 'signature' ? 2 : 4.2;
+    if (BK.end.D < min || BK.end.D > 5) at('bookends.end.D', 'SPEC_SCHEMA', `${BK.end.D}, not ${min} to 5 s`);
+  }
+  if (BK.end?.proof !== undefined || BK.end?.graphic !== undefined) {
+    if (BK.end.style !== 'signature' || BK.end.D >= 4.2) err('SPEC_SCHEMA', 'end', 'proof and graphic need a short signature');
+    if (BK.end.proof && BK.end.logoY !== undefined && !(BK.end.logoY >= 180 && BK.end.logoY <= 570)) err('SPEC_SCHEMA', 'end', 'logoY must leave room for the result (180 to 570)');
+    if (BK.end.proof) accent('bookends.end.proof', BK.end.proof.text, BK.end.proof.accent, 1);
+  }
+  if (!plain(BK.title)) err('SPEC_SCHEMA', 'title', 'missing: the film opens on bookends.title { "style": "assemble", "D", "text", "accent" }');
   else accent('bookends.title', BK.title.text, BK.title.accent, 1);
+  if (BK.title?.graphic !== undefined && BK.title.style !== 'assemble') at('bookends.title.graphic', 'SPEC_SCHEMA', 'graphics need an assemble title');
+  const intro = Array.isArray(BK.title?.parts) ? BK.title.parts : [];
+  if (intro.length && (BK.title.style !== 'assemble' || intro.length > 6 || new Set(intro).size !== intro.length)) {
+    at('bookends.title.parts', 'SPEC_SCHEMA', 'up to six different parts from the first screen for an assemble title');
+  }
   const caps = Array.isArray(film.captions) ? film.captions : [];
   caps.forEach((c, i) => {
     if (!plain(c)) return;
@@ -196,6 +223,13 @@ export function validate(film, index) {
     for (const k of ['enter', 'exit', 'camera']) if (G.motion[k] === undefined) at(`${p}.motion.${k}`, 'SPEC_SCHEMA', 'missing (here or in the film\'s motion): the default ease');
     if (L.exit === 'dive' && L.diveTo === undefined) at(`${p}.layout.diveTo`, 'SPEC_SCHEMA', 'missing: a dive aims at the part it flies through');
     if (plain(L.pointer) && L.pointer.leave !== undefined && L.pointer.leaveTo === undefined) at(`${p}.layout.pointer.leaveTo`, 'SPEC_SCHEMA', 'missing: where the cursor leaves to');
+    const moved = new Set();
+    if (Array.isArray(L.swaps)) L.swaps.forEach((sw, i) => {
+      if (!sw?.from) return;
+      if (moved.has(sw.from)) at(`${p}.layout.swaps[${i}].from`, 'SPEC_SCHEMA', 'move a part only once');
+      if (!isName(sw.region)) at(`${p}.layout.swaps[${i}].region`, 'SPEC_SCHEMA', 'name the part it becomes');
+      moved.add(sw.from);
+    });
     const rv = G.reveal.type ?? 'dissolve';
     if (['pop', 'rack', 'roll'].includes(rv) && s.regions?.value === undefined) at(`${p}.regions.value`, 'SPEC_SCHEMA', `missing: the part a ${rv} reveal moves`);
     if (rv === 'roll' && s.roll === undefined) at(`${p}.roll`, 'SPEC_SCHEMA', 'missing: { "from", "to" }, the value\'s digits before and after');
@@ -223,7 +257,11 @@ export function validate(film, index) {
     if (!pos[1](s.D)) continue;
     const L = merged(s).layout, P = plain(s.pacing) ? s.pacing : {};
     const timedList = (k) => each(L[k]).filter(plain).map((x, i) => [`layout.${k}[${i}]`, x.at, x.dur]);
+    if (plain(L.typing) && (!Array.isArray(P.reveal) || L.typing.at + L.typing.dur > P.reveal[0] + 1e-6 || merged(s).reveal.preshow)) {
+      err('SPEC_SCHEMA', id, 'layout.typing needs a start state and must finish before pacing.reveal');
+    }
     inside(id, s.D, [...spans(P, 'pacing.', ['reveal', 'focus', 'unfocus']), ...spans(P.ui, 'pacing.ui.', ['in', 'out']), ...spans(P.marks, 'pacing.marks.', ['in', 'out']),
+      ['layout.typing', L.typing?.at, L.typing?.dur], ['layout.tint', L.tint?.at, 0.16],
       ...spans(L.pointer, 'layout.pointer.', ['glide', 'leave', 'fadeOut']), ['layout.pointer.click', L.pointer?.click], ['layout.draw', L.draw?.at, L.draw?.dur], ['layout.burst.at', L.burst?.at],
       ...timedList('moves'), ...timedList('swaps'), ...each(L.covers).map((c, i) => [`layout.covers[${i}].until`, c?.until]),
       ...each(L.lights?.level).filter(Array.isArray).map((x, i) => [`layout.lights.level[${i}]`, x[0], x[1]]), ...each(L.lights?.holes).flatMap((h, i) => spans(h, `layout.lights.holes[${i}].`, ['on', 'off']))]);
@@ -273,9 +311,25 @@ export function validate(film, index) {
       }
       if (!B) continue;
       const L = merged(s).layout;
+      if (id === shots.findLast(([, sh]) => !sh.omit)?.[0] && isName(BK.end?.proof?.from)) {
+        const source = own(B.regions, BK.end.proof.from);
+        if (!(source?.w > 0 && source?.h > 0)) err('SPEC_REGION_MISSING', 'end', 'proof.from needs a visible part in the last screen');
+      }
+      const origin = (path, part, shot) => {
+        if (!A || !isName(part)) return;
+        const b = own(A.regions, part);
+        if (!(b?.w > 0 && b?.h > 0)) err('SPEC_REGION_MISSING', shot, `${path}: "${s.start}" needs a visible part "${part}"`);
+      };
+      if (id === shots.find(([, sh]) => !sh.omit)?.[0]) {
+        intro.forEach((part, i) => origin(`parts[${i}]`, part, 'title'));
+        landings.forEach(part => origin('graphic.land', part, 'title'));
+      }
+      if (Array.isArray(L.swaps)) L.swaps.forEach((sw, i) => origin(`layout.swaps[${i}].from`, sw?.from, id));
+      origin('layout.typing.part', L.typing?.part, id);
       // [path, value, in the start lift too]: the composer boxes a region on the end lift; press, draw and covers also
       // read the start lift's DOM (the pressed part on both states, the surface colour under a draw or a cover)
       const refs = [['layout.crop', L.crop], ['layout.establish.region', L.establish?.region], ['layout.focus.region', L.focus?.region],
+        ['layout.tint.region', L.tint?.region],
         ['layout.reveal.region', L.reveal?.region], ['layout.diveTo', L.diveTo], ['layout.pointer.to', L.pointer?.to],
         ['layout.pointer.press', L.pointer?.press, true], ['layout.draw.region', L.draw?.region, true], ['regions.row', s.regions?.row], ['regions.value', s.regions?.value],
         ...(Array.isArray(L.lights?.holes) ? L.lights.holes : []).map((h, i) => [`layout.lights.holes[${i}].region`, h?.region]),

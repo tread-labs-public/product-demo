@@ -42,6 +42,15 @@ test('a wrong command line is one USAGE line', () => {
   fails(['render', 'a', '--loud'], /^product-demo: USAGE: Unknown option '--loud'/);
 });
 
+test('review, revision and offline modes stay distinct and narration needs explicit consent', () => {
+  for (const modes of [['--offline', '--polish'], ['--qc', '--offline'], ['--polish', '--qc']]) {
+    fails(['draft', FIXTURE, ...modes], /USAGE: Choose one/);
+  }
+  fails(['render', FIXTURE, '--brief', 'test'], /USAGE: Use --brief with --polish/);
+  fails(['draft', FIXTURE, '--share-script'], /USAGE: Use --share-script with --polish/);
+  fails(['render', FIXTURE, '--polish', '--share-script', '--no-voice'], /USAGE: Use --share-script with --polish/);
+});
+
 test('init copies the example, and never writes into a folder that holds files', (t) => {
   const { dir } = project(t), fresh = join(dir, 'new', 'film');
   assert.equal(cli(['init', fresh]).status, 0);
@@ -192,7 +201,8 @@ test('stills and draft: one picture per beat and a preview, in the project only'
   const names = readdirSync(join(dir, 'out/stills'));
   assert.equal(names.length, 21);
   assert.ok(names.includes('00.933-title-title.png'), names.join(' '));
-  const draft = cli(['draft', dir]);
+  writeFileSync(join(dir, 'out/draft.qc.json'), '{"pass":true}');
+  const draft = cli(['draft', dir, '--offline']);
   assert.equal(draft.status, 0, draft.stderr);
   assert.match(draft.stdout, /^music: music-\d+\.m4a/m);
   assert.match(draft.stderr, /VOICE_NEEDED: the film has no voiceover\. Ask the user/);

@@ -134,7 +134,7 @@ Each lift gets a folder, `lifts/<name>/`:
 | `check@2x.png`, `diff@2x.png` | The copy drawn on its own, and how it differs from the screenshot |
 | `fragment.html` | The copy as a page of its own |
 
-`lifts/lift-report.json` lists every lift with its size and any warnings.
+`lifts/lift-report.json` lists every lift with its size and any warnings. When a click follows a lift, the report can also include a point and box for the control in that lift. The reviewer uses them to check the pointer. For older captures the director can measure an unambiguous role on the saved screen without reopening the app.
 
 After each lift, Product Demo draws the copy and compares it with the page. If they differ, the lift fails.
 

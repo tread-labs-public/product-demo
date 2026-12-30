@@ -29,7 +29,7 @@ test('an unknown key or word is a VOCAB_GAP, at the top, in a group, in a shot o
   one(edit((f) => { f.layout.spotBlur = 4; }), 'VOCAB_GAP', null, /^layout\.spotBlur: unknown key/);
   one(edit((f) => { f.shots.hero.layout.entrance = 'scan'; }), 'VOCAB_GAP', 'hero', /^layout\.entrance: "scan" \(vocabulary: rise, drop, depth, emerge, whip, cut\)/);
   one(edit((f) => { f.shots.hero.motion.camera = 'bounce(2)'; }), 'VOCAB_GAP', 'hero', /^motion\.camera: ease "bounce\(2\)"/);
-  one(edit((f) => { f.bookends.title.style = 'bar'; }), 'VOCAB_GAP', 'title', /^style: "bar" \(vocabulary: sunrise\)/);
+  one(edit((f) => { f.bookends.title.style = 'bar'; }), 'VOCAB_GAP', 'title', /^style: "bar" \(vocabulary: assemble, sunrise\)/);
   one(edit((f) => { f.bookends.end.button = 'Go'; }), 'VOCAB_GAP', 'end', /^button: unknown key/); // brand.json holds it
   one(edit((f) => { f.shots.setup.pacing.beats[0].say = 'hi'; }), 'VOCAB_GAP', 'setup', /^pacing\.beats\[0\]\.say: unknown key/);
   one(edit((f) => { f.captions[0].style.font = 'mono'; }), 'VOCAB_GAP', null, /^captions\[0\]\.style\.font: "mono"/);
@@ -137,4 +137,36 @@ test('a part with no size, and a name off Object, are refused', () => {
   assert.ok(validate(FILM, flat).some((e) => e.code === 'SPEC_REGION_MISSING' && /so there is nothing to show/.test(e.detail)));
   one(edit((f) => { f.background.lifts = ['constructor']; }), 'SPEC_PART_MISSING', null, /no lift "constructor"/);
   one(edit((f) => { f.shots.bridge.layout.pointer.to = 'constructor'; }), 'SPEC_REGION_MISSING', 'bridge', /has no part "constructor"/);
+});
+
+test('an assemble title and each transfer must name visible parts from the starting screen', () => {
+  const film = edit((f) => {
+    f.background = { type: 'ink', base: '#070809' };
+    Object.assign(f.bookends.title, { style: 'assemble', parts: ['count'] });
+    f.bookends.end = { style: 'signature', D: 2.4 };
+    delete f.frames;
+  });
+  assert.deepEqual(validate(film, INDEX), []);
+  film.bookends.title.parts.push('count');
+  one(film, 'SPEC_SCHEMA', 'title', /^parts: up to six/);
+  film.bookends.title.parts = ['missing'];
+  one(film, 'SPEC_REGION_MISSING', 'title', /^parts\[0\].*"count".*"missing"/);
+  film.bookends.title.parts = ['count'];
+  const [swap] = film.shots.bridge.layout.swaps;
+  swap.from = 'missing';
+  one(film, 'SPEC_REGION_MISSING', 'bridge', /swaps\[0\]\.from.*"missing"/);
+  swap.from = 'minutes';
+  film.shots.bridge.layout.swaps.push(swap);
+  one(film, 'SPEC_SCHEMA', 'bridge', /swaps\[1\]\.from: move a part only once/);
+});
+
+test('a closing result names an actual part of the last screen and fits a short signature', () => {
+  const end = { style: 'signature', D: 2.5, proof: { from: 'chip', text: 'Ready today', accent: 'Ready' } };
+  const film = edit(f => { f.bookends.end = end; });
+  assert.deepEqual(validate(film, INDEX), []);
+  end.proof.from = 'unknown';
+  one(film, 'SPEC_REGION_MISSING', 'end', /proof.from/);
+  end.proof.from = 'chip';
+  end.D = 4.3;
+  one(film, 'SPEC_SCHEMA', 'end', /short signature/);
 });

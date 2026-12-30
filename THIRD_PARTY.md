@@ -41,3 +41,7 @@ The separate application under `web/` uses Inter and IBM Plex Mono from the same
 | Pixel Ember · Hopkit | “Cyber Breaks” by musinova |
 
 The web build includes React, React DOM and Scheduler (MIT), Lucide (ISC and MIT) and Mediabunny (Mozilla Public License 2.0). The lockfile pins the versions. The built site serves their notices and source links at `/licenses.txt`.
+
+## Visual references
+
+The package includes silent frame sheets from films 01 and 06 in the public Product Demo gallery. The director and reviewer use these as visual references. They are separate from the software licence. No reference audio is included.

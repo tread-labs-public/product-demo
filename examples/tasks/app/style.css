@@ -67,3 +67,57 @@ h2 { font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
 .people { --stone: #f6c9ae; }
 .print { --stone: #f4dc8f; }
 .music { --stone: #b5d6ea; }
+
+.planner {
+  --ink: #fafbf9;
+  --soft: #adb2bf;
+  --line: #2c3037;
+  --ground: #090a0d;
+  --leaf: #abf772;
+  width: 100vw;
+  height: 100vh;
+  background: var(--ground);
+  color: var(--ink);
+}
+.planner .top { height: 82px; padding: 0 36px; }
+.planner .top strong { font-size: 23px; }
+.planner .project { border-color: var(--line); font-size: 17px; }
+.planner .dates { font-size: 16px; }
+.planner main { grid-template-columns: 410px 1fr; padding: 0 36px 32px; }
+.planner .card { background: #121418; border: 1px solid var(--line); border-radius: 22px; }
+.planner .inbox { padding: 22px; }
+.planner .tasks { display: flex; flex-direction: column; gap: 9px; margin-top: 16px; }
+.planner .tasks li {
+  flex: none;
+  height: 78px;
+  padding: 13px 16px;
+  gap: 1px 14px;
+  border-radius: 13px;
+  background: #1c1f25;
+  border: 1px solid #33363f;
+}
+.planner .tasks .time { color: var(--stone); }
+.planner .tasks b { font-size: 18px; }
+.planner .tasks .dot { width: 13px; height: 36px; grid-row: 1 / 3; border-radius: 4px; }
+.planner .tasks .empty { padding: 22px 16px; text-align: center; color: var(--leaf); }
+.planner .count { color: var(--leaf); }
+.planner button { background: var(--leaf); color: #101506; font-size: 21px; }
+.planner .load { gap: 52px; }
+.planner .figure { width: 240px; }
+.planner .figure h2 { font-size: 18px; }
+.planner .hours { margin-top: 6px; font-size: 78px; letter-spacing: -0.065em; }
+.planner .unit { color: var(--leaf); }
+.planner .note { margin-top: 9px; font-weight: 500; }
+.planner .bar { font-size: 16px; font-weight: 600; }
+.planner .track, .planner .pile { background: #20242a; }
+.planner .track, .planner .track i { border-radius: 9px; }
+.planner .pile { padding: 5px; border-radius: 14px; }
+.planner .day h3 { font-size: 18px; }
+.planner .stone { color: #0b0d0b; font-size: 16px; letter-spacing: -0.025em; }
+.planner .stone.small { padding: 8px 12px; font-size: 15px; }
+.planner .stone.small b { white-space: normal; }
+.planner .stone span { font-size: 15px; white-space: nowrap; }
+.planner .venue { --stone: var(--leaf); }
+.planner .people { --stone: #ff8a5c; }
+.planner .print { --stone: #ffcf55; }
+.planner .music { --stone: #6bbafc; }

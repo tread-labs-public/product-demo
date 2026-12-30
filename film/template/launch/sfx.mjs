@@ -39,6 +39,7 @@ export function launchCues(K) {
         const { logo, url } = B.tr;
         add(at(logo.at + logo.dur), 'impact', S.logo, { size: 0.6, f0: 73.4 });
         add(at(logo.at + logo.dur), 'chime', S.logoChime, { note: NOTE.D5, dec: 1.4, bright: 0.7 });
+        if (!url) return;
         add(at(B.click), 'click', S.click);
         ticks(at(url.at), at(url.at + url.dur), sh.brand.url.length, S.url);
       }
@@ -69,7 +70,7 @@ export function launchCues(K) {
     // swaps land one by one, and a plain reveal is the first of them; a roll's own ticks cover any that land under it
     if (L.swaps?.length) {
       const plain = !tracks.reveal.none && !['roll', 'pop', 'rack'].includes(R.type), rolls = !tracks.reveal.none && R.type === 'roll';
-      const lands = [...(plain ? [tracks.reveal] : []), ...L.swaps].map((x) => +(x.at + x.dur / 2).toFixed(4))
+      const lands = [...(plain ? [tracks.reveal] : []), ...L.swaps].map((x) => +(x.at + x.dur * (x.from ? 1 : 0.5)).toFixed(4))
         .filter((t) => !(rolls && t >= tracks.reveal.at && t <= tracks.reveal.at + tracks.reveal.dur));
       [...new Set(lands)].sort((x, y) => x - y).forEach((t, i) => add(at(t), 'tick', S.swap, { pitch: 1.1 + 0.02 * i, dec: 0.006, air: 0.35 }));
     }

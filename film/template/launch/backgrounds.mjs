@@ -62,6 +62,11 @@ export function tiles(sizes, gap, [ax, ay], [hw, hh]) {
 export async function background(stage, B, { T, lifts }) {
   const layer = el('div', 'x-layer x-bg', stage);
   const sets = [];
+  if (B.type === 'ink') {
+    layer.style.background = 'radial-gradient(ellipse 58% 64% at 52% 42%,color-mix(in srgb,var(--film-accent) 6%,transparent),transparent)';
+    vignette(stage, B.vignette ?? 0.32);
+    return B.grain ? grainLayer(stage, { ...B.grain, T }) : () => {};
+  }
   const wrap = el('div', 'x-layer x-blowup', layer);
   // Measure the parts without painting an unfinished background during async loads. A partial paint
   // can leave Chrome with a different raster for the cached blur on otherwise identical workers.

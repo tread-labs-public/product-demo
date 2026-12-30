@@ -281,7 +281,7 @@ test('the questions: a wrong answer is asked again, leaving stops, and the key i
 });
 
 test('tidy: the same JSON, short lists on one line', () => {
-  const film = { ...read('examples/tasks/film.json'), brief: 'a [ b ] { c }' };
+  const film = { ...read('examples/tasks/film.json'), hit: { shot: 'hours', at: 2.4 }, brief: 'a [ b ] { c }' };
   assert.deepEqual(JSON.parse(tidy(film)), film);
   assert.match(tidy(film), /\n {2}"hit": \{ "shot": "hours", "at": 2\.4 \},\n/);
 });

@@ -82,7 +82,20 @@ These codes have their own tables:
 | `RENDER_TIMEOUT`, `WORKER_TIMEOUT` | Chrome made no progress for 90 seconds. Close other heavy programs and run it again. |
 | `STOPPED` | You, or another program, ended the command. The exit code is 130, 143 or 129. |
 | `RENDER_KILLED` | The system ended the render, often because memory ran out. Close other programs and run it again. |
+| `RENDER_FAILED` | A cut stopped before review. Check the render error printed above it. The previous export is intact. |
 | `FFMPEG_FAILED`, `OUTPUT_BAD` | ffmpeg stopped or wrote a wrong file. Check the free disk space and your ffmpeg version. |
 | `WORKER_FAILED`, `CAPTURE_FAILED`, `CAPTURE_SIZE` | Chrome stopped or gave a wrong picture. Run it again. If it comes back, please report it. |
 | `FILM_LOAD`, `FILM_CONTRACT`, `SEEK_THREW` | The film page failed. Run it again. If it comes back, please report it. |
 | `ARGS` | `film.json` has a `soundtrack` and you also gave `--music`: use one of them. When you run `render.mjs` yourself, an option can also be wrong. |
+
+## Direction and review
+
+| Code | What to do |
+|---|---|
+| `ASTRA_CONFIG`, `ASTRA_AUTH` | Sign in with a current Codex command line or check the OpenAI key and model access. |
+| `ASTRA_INPUT` | Check the project files, captures, selected cut and brief. |
+| `ASTRA_REFERENCES` | Reinstall the package to restore both required reference sheets. |
+| `ASTRA_LIMIT`, `ASTRA_TIMEOUT`, `ASTRA_UNAVAILABLE` | Check your usage and connection, then try again. |
+| `ASTRA_OUTPUT` | The model returned an incomplete or invalid study, edit or report. Check the detail and try again. |
+
+A review marked `REVISE` also exits with status 1. The video is available for inspection. Use the timed fixes in its report and render again.

@@ -50,8 +50,8 @@ export const numbers = { weight: 530, css: 'font-variant-numeric:tabular-nums' }
 
 /** Two phrases, the second in the brand's colour: side by side and centred on x, or as a caption in two lines from x. */
 export function phrase(parent, words, mode) {
-  const wide = mode !== 'caption', size = { opening: 177, closing: 156, caption: 107 }[mode];
-  const lines = words.map((w) => text(parent, w, size, Infinity, { css: 'letter-spacing:-0.03em;padding-bottom:0.12em' }));
+  const wide = mode !== 'caption', size = { opening: 177, closing: 156, caption: 107, above: 124 }[mode];
+  const lines = words.map((w) => text(parent, w, size, Infinity, { weight: 565, css: 'letter-spacing:-0.047em;padding-bottom:0.12em' }));
   lines[1].classList.add('pm-key');
   lines[1].style.removeProperty('color');
   const [a, b] = lines, gap = size * 0.222, width = wide ? a.natural + b.natural + gap : Math.max(a.natural, b.natural);
@@ -71,16 +71,11 @@ export function phrase(parent, words, mode) {
  *  shut: how far the part itself has gone dark with the rest. */
 export function rim(parent) {
   const n = layer(parent, 'border:1px solid');
-  const light = layer(n, 'inset:0;border-radius:inherit;mask:linear-gradient(116deg,transparent 10%,#000 61%,transparent 97%);border-bottom:2px solid currentColor;border-right:1px solid currentColor');
-  const fire = layer(n, 'width:73%;height:32px;left:15%;bottom:-16px;top:auto;background:radial-gradient(ellipse closest-side,currentColor,transparent);filter:blur(7px)');
   return (box, opacity, power, fresh = false, dim = 0, shut = 0) => {
     const lit = power * (1 - shut);
-    const glow = (share) => (fresh ? `rgba(235,242,248,${share})` : key('glow', share * 100));
     Object.assign(n.style, { width: px(box.w), height: px(box.h), borderRadius: px(Math.min(box.h * 0.18, 34)), color: fresh ? WHITE : key('accent'),
-      borderColor: `rgba(255,255,255,${0.21 * (1 - shut)})`, backgroundColor: `rgba(4,5,6,${dim * shut})`,
-      boxShadow: `0 0 26px ${glow(0.13 * lit)},inset 0 0 23px ${glow(0.065 * lit)},0 0 0 2500px rgba(4,5,6,${dim})` });
-    light.style.opacity = String(lit);
-    fire.style.opacity = String(0.66 * lit);
+      borderColor: fresh ? `rgba(255,255,255,${0.25 * lit})` : key('line', 48 * lit),
+      backgroundColor: `rgba(4,5,6,${dim * shut})`, boxShadow: `0 0 0 2500px rgba(4,5,6,${dim})` });
     place(n, box.x, box.y, 1, opacity);
   };
 }

@@ -11,6 +11,8 @@ import { ARROW_PX, PRESS, clickAt, table } from '../motion.mjs';
 import { clamp01, ease, lerp } from './ease.mjs';
 import { FONT, accentAt, textBlock } from './text.mjs';
 import { logo } from '../logo.mjs';
+import { graphicLayer } from './graphic.mjs';
+import { assemble } from './assemble.mjs';
 
 const sine = ease('sineInOut');
 const NONE = { p: () => 0, at: Infinity, dur: 0, none: true };
@@ -41,13 +43,14 @@ const sparkState = (x, y, t, s, flare = 0) => ({
 });
 const bump = (t, a, p, b) => (t <= a || t >= b ? 0 : t < p ? sine((t - a) / (p - a)) : 1 - sine((t - p) / (b - p)));
 
-export async function buildBookend(stage, K, kind, B, { track, T }) {
+export async function buildBookend(stage, K, kind, B, { track, T, lifts, first }) {
   const bk = el('div', 'x-layer x-bk', stage);
   Object.assign(bk.style, { width: '1920px', height: '1080px' });
   const dim = el('div', 'x-layer', bk);
   Object.assign(dim.style, { width: '1920px', height: '1080px', background: 'var(--film-canvas)' });
   const C = bookendClock(kind, B, K.motion, T, track);
-  const sc = await (kind === 'title' ? titleSunrise : endHorizon)({ bk, dim, B, C });
+  const build = kind !== 'title' ? endHorizon : B.style === 'assemble' ? assemble : titleSunrise;
+  const sc = await build({ bk, dim, B, C, lifts, first });
   return { ...C, ...sc };
 }
 
@@ -63,6 +66,17 @@ export function bookendClock(kind, B, M, T, track) {
     // The rise is as long as the read time leaves: the line is lit and still for words / 2.5 + 0.5 s before the wipe.
     const words = B.text.split(' ').length, ov = B.overlap, read = words / 2.5 + 0.5, [r0, r1] = B.rise ?? [0, 1.4];
     const riseDur = Math.max(0.3, Math.min(r1, (T - ov - read - r0) / sineAt(SUNRISE.lit)));
+    if (B.style === 'assemble') {
+      const rise = track('title.in', 'primary', 'in', [r0, Math.min(riseDur, 0.78)], 'expoOut');
+      const out = track('title.out', 'secondary', 'out', B.out ?? [T - ov, ov], B.wipeEase || 'expoIn');
+      const lit = rise.at + rise.dur;
+      return { tr: { rise, out }, lit, tracks: [rise, out],
+        text: [{ key: 'headline', words, chars: B.text.length, size: B.size ?? 152, shown: [lit, out.at] }],
+        beats: [{ name: 'opening', at: 0.22, eye: 'The opening phrase comes into focus.' },
+          { name: 'title', at: lit + 0.08, eye: B.text },
+          ...(B.graphic ? [{ name: 'graphic', at: out.at * 0.76, eye: 'The visual change before the handoff.' }] : []),
+          { name: 'handoff', at: out.at + out.dur * 0.78, eye: 'The app takes over as the title leaves.' }] };
+    }
     // The rise and the spark's crest are moves, not entrances (an entrance decelerates): the rim's glow is on the
     // frame's edge at frame 0 and the light front is locked to the rim, so the sunrise eases in and out evenly.
     const tr = {
@@ -79,8 +93,18 @@ export function bookendClock(kind, B, M, T, track) {
         { name: 'title', at: lit + 0.05, eye: `"${B.text}" is lit, cream with "${B.accent}" in the accent colour; the spark rests above the rim` },
         { name: 'wipe', at: tr.out.at + tr.out.dur * 0.7, eye: 'the rim sweeps up through the frame and carries the title off the top; the first shot is under it' }] };
   }
+  if (B.style === 'signature' && T < 4.2) {
+    const logo = track('logo.in', 'primary', 'in', B.logo ?? [0.14, 0.77], M.enter);
+    const proof = B.proof && track('proof.in', 'secondary', 'in', [0, 0.6], M.enter);
+    const text = proof ? [{ key: 'proof', words: B.proof.text.split(/\s+/).length, chars: B.proof.text.length,
+      size: 108, shown: [proof.dur, T] }] : [];
+    return { tr: { logo, proof }, tracks: [logo, proof].filter(Boolean), text, beats: [
+      { name: 'logo', at: logo.at + logo.dur, eye: 'The brand mark arrives.' },
+      { name: 'hold', at: T - 0.25, eye: B.proof?.text ?? B.brand.name },
+    ] };
+  }
   const tr = {
-    rise: track('horizon.in', 'secondary', 'in', B.rise ?? [0, 1.2], M.enter),
+    rise: track(B.style === 'signature' ? 'signature.in' : 'horizon.in', 'secondary', 'in', B.rise ?? [0, 1.2], M.enter),
     logo: track('logo.in', 'primary', 'in', B.logo ?? [0.3, 0.7], M.enter),
     button: track('button.in', 'primary', 'in', B.buttonIn ?? [1.1, 0.35], 'spring(0.4)'), // once the logo has settled
     glide: track('pointer.glide', 'secondary', 'move', B.glide ?? [1.5, 0.5], 'ae(40,80)'),
@@ -92,7 +116,7 @@ export function bookendClock(kind, B, M, T, track) {
   return { tr, click, typed, tracks: Object.values(tr),
     text: [{ key: 'button', words: button.split(' ').length, chars: button.length, size: B.buttonSize ?? 54, shown: [tr.button.at + tr.button.dur, T] },
       { key: 'url', words: 1, chars: url.length, size: B.urlSize ?? 52, shown: [typed, T] }],
-    beats: [{ name: 'rise', at: 0.6, eye: 'the horizon rises into the frame, its rim glowing' },
+    beats: [{ name: 'rise', at: 0.6, eye: B.style === 'signature' ? 'The brand mark rises into place.' : 'the horizon rises into the frame, its rim glowing' },
       { name: 'logo', at: tr.logo.at + tr.logo.dur, eye: 'the logo settles above it' },
       { name: 'click', at: click + 0.1, eye: `the cursor clicks "${button}"` },
       { name: 'url', at: typed + 0.05, eye: `${url} has typed on` },
@@ -177,21 +201,19 @@ const LOGO_H = 200; // the logo's box: B.logoW wide, this high, between the fram
 
 async function endHorizon({ bk, dim, B, C }) {
   const { tr } = C, { brand } = B;
-  const setHorizon = horizon(bk);
-  const ly = B.logoY ?? 330;
+  const signature = B.style === 'signature', setHorizon = signature ? null : horizon(bk);
+  const graphic = B.graphic && graphicLayer(bk, B.graphic, B.D);
+  const ly = B.logoY ?? (B.proof ? 420 : !tr.url ? 540 : signature ? 378 : 330);
   const lens = el('div', 'x-layer', bk);
   Object.assign(lens.style, { width: '1920px', height: '1080px', transformOrigin: `960px ${ly}px` });
-  const mark = await logo(lens, brand, { w: B.logoW ?? 620, h: LOGO_H, wide: WIDE });
+  const mark = await logo(lens, brand, { w: B.logoW ?? (signature ? 770 : 620), h: LOGO_H, wide: WIDE });
   Object.assign(mark.style, { left: `${960 - mark.offsetWidth / 2}px`, top: `${ly - mark.offsetHeight / 2}px` });
-  const size = B.buttonSize ?? 54;
-  const btn = el('div', 'x-layer', bk);
-  btn.textContent = brand.button;
-  Object.assign(btn.style, { font: `600 ${size}px/1 ${FONT}`, color: 'var(--film-on-accent)', padding: `${0.6 * size}px ${1.4 * size}px`, borderRadius: `${0.45 * size}px`, whiteSpace: 'pre',
-    background: 'linear-gradient(180deg, color-mix(in srgb, var(--film-accent) 78%, var(--film-headline)), var(--film-accent))', boxShadow: `0 12px 44px ${tint(38)}` });
-  const by = B.buttonY ?? 520;
-  Object.assign(btn.style, { left: `${960 - btn.offsetWidth / 2}px`, top: `${by - btn.offsetHeight / 2}px`, transformOrigin: '50% 50%' });
-  const url = textBlock(bk, brand.url, { size: B.urlSize ?? 52, weight: 500, tracking: -0.01, leading: 1, entrance: 'type', blinks: 2, at: [960, B.urlY ?? 668] },
-    { tin: tr.url, tout: NONE, stagger: 0 });
+  if (B.proof && brand.logo && mark.naturalWidth <= 1.4 * mark.naturalHeight) {
+    const name = await logo(lens, { name: brand.name }, { w: WIDE - 236, size: 166 });
+    const x = 960 - (name.offsetWidth + 236) / 2;
+    Object.assign(mark.style, { left: x + 'px', width: '200px' });
+    Object.assign(name.style, { left: (x + 236) + 'px', top: (ly - name.offsetHeight / 2) + 'px' });
+  }
   let fine = null;
   if (brand.fine) {
     fine = el('div', 'x-layer', bk);
@@ -200,6 +222,40 @@ async function endHorizon({ bk, dim, B, C }) {
     fine.style.fontSize = `${26 * Math.min(1, WIDE / fine.offsetWidth)}px`;
     Object.assign(fine.style, { left: `${960 - fine.offsetWidth / 2}px`, top: `${994 - fine.offsetHeight / 2}px` });
   }
+  if (!tr.url) {
+    const y = ly + 246;
+    const proof = B.proof && textBlock(bk, B.proof.text, {
+      size: C.text[0].size, weight: 550, tracking: -0.049, at: [960, y], accent: B.proof.accent,
+    }, { tin: tr.proof, tout: NONE });
+    let dx = 0, dy = 0;
+    const matchProof = (x, top) => {
+      if (x >= 0 && x <= 1920 && top >= 0 && top <= 1080) { dx = x - 960; dy = top - y; }
+    };
+    return { matchProof, seek(t) {
+      dim.style.opacity = String(B.dim ?? 0);
+      graphic?.(t);
+      const p = tr.logo.p(t);
+      lens.style.transform = `translateY(${(1 - p) * (proof ? 68 : 230)}px)`;
+      lens.style.opacity = String(clamp01(p * 1.6));
+      if (proof) {
+        const q = clamp01(tr.proof.p(t));
+        proof.set(t);
+        proof.node.style.translate = `${dx * (1 - q)}px ${dy * (1 - q)}px`;
+        proof.node.style.transform = `translate(-50%, -50%) scale(${lerp(0.55, 1, q)})`;
+      }
+      if (fine) fine.style.opacity = String(clamp01(p));
+    } };
+  }
+  const size = B.buttonSize ?? 54;
+  const btn = el('div', 'x-layer', bk);
+  btn.textContent = brand.button;
+  Object.assign(btn.style, { font: `600 ${size}px/1 ${FONT}`, color: 'var(--film-on-accent)', padding: `${0.6 * size}px ${1.4 * size}px`, borderRadius: `${0.45 * size}px`, whiteSpace: 'pre',
+    background: 'linear-gradient(180deg, color-mix(in srgb, var(--film-accent) 78%, var(--film-headline)), var(--film-accent))', boxShadow: `0 12px 44px ${tint(38)}` });
+  if (signature) Object.assign(btn.style, { background: 'var(--film-accent)', boxShadow: 'none', borderRadius: '24px', letterSpacing: '-0.035em' });
+  const by = B.buttonY ?? (signature ? 586 : 520);
+  Object.assign(btn.style, { left: `${960 - btn.offsetWidth / 2}px`, top: `${by - btn.offsetHeight / 2}px`, transformOrigin: '50% 50%' });
+  const url = textBlock(bk, brand.url, { size: B.urlSize ?? 52, weight: 500, tracking: -0.01, leading: 1, entrance: 'type', blinks: signature ? 0 : 2, at: [960, B.urlY ?? (signature ? 755 : 668)] },
+    { tin: tr.url, tout: NONE, stagger: 0 });
   const ptr = pointer(bk.parentNode, ARROW_PX);
   const from = B.pointerFrom ?? [1500, 1010], click = B.click ?? 2.05;
   // Land in the button's right padding so the tip clears the last letter, even under compression.
@@ -207,9 +263,9 @@ async function endHorizon({ bk, dim, B, C }) {
   const seek = (t) => {
     dim.style.opacity = String(B.dim ?? 0);
     const rise = tr.rise.p(t);
-    setHorizon(lerp(B.from ?? 1090, B.to ?? 820, rise), clamp01(rise));
+    setHorizon?.(lerp(B.from ?? 1090, B.to ?? 820, rise), clamp01(rise));
     const p = tr.logo.p(t);
-    lens.style.transform = `translateY(${(1 - p) * 40}px) scale(${lerp(0.9, 1, p)})`;
+    lens.style.transform = signature ? `translateY(${(1 - p) * 110 + (1 - rise) * 160}px)` : `translateY(${(1 - p) * 40}px) scale(${lerp(0.9, 1, p)})`;
     lens.style.filter = p < 0.99 ? `blur(${(1 - clamp01(p)) * 16}px)` : 'none';
     lens.style.opacity = String(clamp01(p * 2.5));
     const pb = tr.button.p(t), f = (t - click) * 30, press = f < 0 ? 1 : table(PRESS, f);

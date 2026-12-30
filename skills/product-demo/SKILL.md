@@ -5,12 +5,21 @@ description: Make a short launch film of a web app feature with Product Demo, fr
 
 # Make a launch film with Product Demo
 
-You are the director. You write three data files: `capture.json`, `film.json` and `brand.json`. Product Demo copies the real screens and renders the film. You do not write film code, and you do not edit the Product Demo package.
+Before planning a film or revision, open both reference sheets in the package. Read `web/server/astra/film-01.jpg` and `web/server/astra/film-06.jpg` from left to right, five frames per row. Identify a visible handoff in each. Decide what real object will carry through this film, where the camera will move and when the viewer gets to read the result. Change the treatment for each product. Avoid washed-out gradients, generic card stacks, scan lines and unexplained reversals.
+
+Compare three visual ideas for the same real action. Keep a test batch on the same app, source material and result. Sketch the opening, change and proof without captions. Pick a transformation that needs this particular input. Link the shape or timing of the graphic to a measured result. Check that it still makes sense with the text hidden. When a shape represents a number, measure its full length in the rendered still, including any fixed tail. Confirm the ratio against the real data.
+
+Plan the light for the most important frame. Use contact shadows and reflected color where two physical surfaces meet. Give a matte surface a broad soft response and polished details a narrower one. Keep dark areas rich. A flat graphic can use strong tonal contrast instead. Render this frame early and compare it with the references at both full size and thumbnail size.
+
+Use Astra 6.3 as the default director and a separate Astra call as visual reviewer. Read `docs/direction.md` first. Confirm permission to send captures and rendered frames to OpenAI before using the model. If the user wants offline work, use the manual steps and `--offline` on draft and render. Never claim a model review for an unchecked cut.
+
+Prepare three data files: `capture.json`, `film.json` and `brand.json`. Product Demo copies the real screens and renders the film. For Launch, design an original animated illustration in `film.json`. Use the drawing commands in `docs/graphics.md`. Keep it editable as data. Leave the package source unchanged.
 
 Read these before you write the file they describe:
 
 - `docs/capture.md`: steps, locators, parts, sign-in and capture errors
 - `docs/film-format.md`: `brand.json`, and `film.json` in the `launch` style, with advice and lint codes
+- `docs/graphics.md` covers Launch illustrations and how to animate them.
 - `docs/styles/<style>.md`: `film.json` in the `pro-max`, `signal` and `pixel-ember` styles
 - `docs/music.md`: the music and the voiceover, which every film has
 - `docs/errors.md`: what each `product-demo: <CODE>` message means
@@ -81,7 +90,7 @@ product-demo init my-film       # a new folder, from the example. --style <name>
 
 Remove the example's `app` folder and logo once you no longer need them. If you have no logo for the user, set `"logo": null` in `brand.json`. Write `capture.json` for the user's app.
 
-- For `launch`, lift whole cards or panels, and prefer a different card for each shot. The other styles need the whole screen: lift the element that holds the app.
+- For `launch`, establish the entire screen before moving into a panel. Keep the same object in view across actions. The other styles need the whole screen: lift the element that holds the app.
 - For a change, lift the same target before and after. Keep the size and the part names the same.
 - Name a part for everything the film will click, light, frame, roll or fly into. Keep each part tight: the button's label, not its row.
 - Use `"all": true` for lists.
@@ -100,9 +109,15 @@ Fix every failure. Read the warnings. Then **look at each `lifts/<name>/ref@2x.p
 
 `lifts/<name>/parts.json` holds the size of the lift, and each part's name, box and text. Use it when you frame shots.
 
-## 3. Write the film (`launch`)
+## 3. Direct the film
 
-Change `film.json` from the example. Keep its `motion`, `background`, `type` and `bookends` settings to begin with: they work together. Replace the words, `background.lifts`, `shots`, `captions` and `hit`. If the file has a `frames` line, delete it: it would hold the film to the old length.
+Set the brand and style first. After checking the captures and confirming permission, run `product-demo direct my-film --brief "Show the verified interaction and result"`. Replace the brief with the specific story. Check the reference notes in `out/direction.json` and the resulting edit. The previous edit is in `out/film.before-direct.json`. Do this before adding music.
+
+For Launch, read the three proposed treatments and the lighting decision under `art` in `out/direction.json`. Check the actual illustration in the stills. If a different product could reuse it by changing the words, revise the geometry and motion. Track one recognizable feature through the opening, the real interaction and its result. Avoid placing a graphic on top of important interface details.
+
+### Manual launch editing
+
+Change `film.json` from the example. Keep its `motion`, `background`, `type` and `bookends` settings to begin with: they work together. Replace the words, `shots`, `captions` and `hit`. Remove the sample title parts. Use `bookends.title.graphic` to draw the chosen idea. Leave room for the headline. A detail may return in a later shot or behind the closing signature. Use `bookends.end.proof` to keep a verified result readable alongside the brand. Set `proof.from` to the visible part in the last screen carrying that value. Use the ink background. Pair real parts with `swaps.from` so an object can move to its destination. If the file has a `frames` line, delete it: it would hold the film to the old length.
 
 Fill in `brand.json` with the user's name, colour, address and button text. Ask if you do not know them. If nobody is there to answer, use an address that is clearly made up, such as `yourname.example`, and say so when you hand over. Use a logo made for dark backgrounds.
 
@@ -136,6 +151,8 @@ Then **open every picture in `my-film/out/stills/` and look at it.** Lint cannot
 
 - it shows what its `eye` line says
 - the cursor, light or bracket sits on the right thing
+- the pointer lands on the visible control before its state changes
+- the result stays legible through the final handoff
 - captions are clear of busy parts of the screen
 - nothing is cut off, empty or half faded
 - it reads at 400 pixels wide, the size of a phone
@@ -169,6 +186,8 @@ When every still is right, check the motion:
 product-demo draft my-film
 ```
 
+For a directed project, let the command finish up to three cuts. Inspect `out/draft.qc.json` and the printed `history.json`. A `REVISE` result keeps the strongest attempt. Check for missing capture evidence before retrying. Use `--polish` to request corrections on a manual edit before music sync. Use `--qc` for one review with no edits. Only use `--share-script` with permission to send narration text.
+
 If you cannot play video, pull frames out and look at them, above all around each cut:
 
 ```bash
@@ -184,6 +203,8 @@ product-demo render my-film
 ```
 
 Lines made by `product-demo voice` are used by themselves. Add `--voice <file or folder>` for the user's own recordings, and `--master` if they want it. Use `--music <file>` only for a film you did not cut to a song. Look at `out/poster.png` and a few frames of `out/film.mp4`.
+
+Inspect the final review in `out/film.qc.json`. If it needs revisions, fix the issues and render again. Do not present a failed review as approval.
 
 Tell the user:
 

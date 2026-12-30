@@ -21,12 +21,18 @@ export function screen({ w, h }) {
 export const project = (b, { x, y, z }, scale = 1) => (
   { x: x + z * (b.x + (b.w * (1 - scale)) / 2), y: y + z * (b.y + (b.h * (1 - scale)) / 2), w: b.w * z * scale, h: b.h * z * scale });
 
-/** The camera that rests on a part: in the half away from the caption, side 1 is the right half. */
-export function destination(view, box, action = 'inspect') {
+/** The part sits below the caption (0) or in the opposite half of the stage (1 right, -1 left). */
+export function destination(view, box, action = 'inspect', reading = false) {
   const c = center(box), side = c.x >= view.w * 0.49 ? 1 : -1;
   // a bright button blown up as far as text can go would flash as it crosses the frame, so its area is capped
-  const limit = action === 'press' ? Math.sqrt(71500 / (box.w * box.h)) : Infinity;
-  const z = Math.min(view.mode === 'image' ? 1.5 : 4.65, (side > 0 ? 926 : 930) / box.w, 624 / box.h, limit);
+  const limit = action === 'press' ? Math.sqrt(97000 / (box.w * box.h)) : Infinity;
+  const max = view.mode === 'image' ? 1.5 : 4.65;
+  if (action === 'press' || (action === 'reveal' && box.w > box.h * 1.3)) {
+    const [width, height, y] = action === 'press' ? [1540, 664, 635] : reading ? [1760, 920, 540] : [1656, 740, 625];
+    const z = Math.min(max, width / box.w, height / box.h, limit);
+    return { x: 960 - z * c.x, y: y - z * c.y, z, side: 0 };
+  }
+  const z = Math.min(max, (side > 0 ? 926 : 930) / box.w, 660 / box.h);
   return { x: 960 + side * 385 - z * c.x, y: 540 - z * c.y, z, side };
 }
 /** Between two cameras. The pan follows the zoom, so the part never backtracks on the way. */

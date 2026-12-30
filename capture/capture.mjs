@@ -223,6 +223,7 @@ export async function capture(projectDir, { log = () => {}, timeout = 15_000, st
       return found;
     };
 
+    let lastLift;
     const lift = async (s, at, keepHover) => {
       const target = await one(page, s.target, `${at} target`);
       const shown = await target.evaluate((el) => [el.innerText ?? '', ...[el, ...el.querySelectorAll('input, textarea, select')].map((x) => (typeof x.value === 'string' ? x.value : ''))].join('\n'));
@@ -246,6 +247,7 @@ export async function capture(projectDir, { log = () => {}, timeout = 15_000, st
           const why = [`ssim ${f.ssim}`, `psnr ${f.psnr}`, `worst tile ${f.tile.toFixed(1)}`, ...f.fontsDiff, ...f.styleDiff, ...f.blocked.map((u) => `asked for ${u}`), ...f.errors];
           fail('FIDELITY_FAIL', `${at}: the copy does not look like the page (${why.join('; ')}). Compare ref@2x.png and check@2x.png in ${meta.dir}${meta.warnings.map((w) => `\n  warning: ${w}`).join('')}`);
         }
+        lastLift = { name: s.lift, rect: meta.rect };
         return {
           mode: 'lift', size: meta.size, minTextPx: meta.minTextPx, raster: meta.raster, warnings: meta.warnings, fidelity: { pass: true, ssim: f.ssim, tile: f.tile },
         };
@@ -266,10 +268,30 @@ export async function capture(projectDir, { log = () => {}, timeout = 15_000, st
       const at = `step ${i + 1} (${verb}${verb === 'lift' ? ` "${s.lift}"` : ''})`;
       try {
         await limited(at, async () => {
+          if (verb !== 'wait' && verb !== 'click') lastLift = undefined;
           if (verb === 'goto') await open(s.goto, at);
           else if (verb === 'press') await page.keyboard.press(s.press);
           else if (verb === 'wait') await one(page, s.wait, at);
-          else if (verb === 'click') await (await one(page, s.click, at)).click();
+          else if (verb === 'click') {
+            const button = await one(page, s.click, at);
+            if (lastLift) {
+              // A tile can contain separate buttons. Keep a point that actually hits the chosen control.
+              const target = await button.evaluate((el, lift) => {
+                const b = el.getBoundingClientRect();
+                for (const v of [0.5, 0.8, 0.2]) for (const u of [0.5, 0.2, 0.8]) {
+                  const x = b.left + b.width * u, y = b.top + b.height * v;
+                  const hit = document.elementFromPoint(x, y);
+                  if (!el.contains(hit) || x < lift.x || y < lift.y || x > lift.x + lift.w || y > lift.y + lift.h) continue;
+                  const child = hit.closest('button, a, input, select, textarea, [role="button"]');
+                  if (child && child !== el && el.contains(child)) continue;
+                  return { x: x - lift.x, y: y - lift.y, box: [b.left - lift.x, b.top - lift.y, b.width, b.height] };
+                }
+              }, lastLift.rect);
+              if (target) report.lifts[lastLift.name].click = target;
+              lastLift = undefined;
+            }
+            await button.click();
+          }
           else if (verb === 'hover') await (await one(page, s.hover, at)).hover();
           else if (verb === 'fill') await (await one(page, s.fill, at)).fill(s.value);
           else {

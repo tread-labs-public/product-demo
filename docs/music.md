@@ -109,7 +109,7 @@ Both work with `draft` too, and with a song.
 
 [ElevenLabs](https://elevenlabs.io) turns text into speech. You need your own account and API key. Each recording uses your credits.
 
-**This sends your lines to ElevenLabs.** It is the only part of Product Demo that sends anything to another company. It sends the text, the voice and the model, and nothing from your app or your film.
+**This sends your lines to ElevenLabs.** See [direction and review](direction.md) for what Astra receives. It sends the text, the voice and the model, and nothing from your app or your film.
 
 1. Write one line per scene in the order shown above. The default `launch` example needs five lines. The Pro Max example needs seven. Save this script as `my-film/voice.json` and replace the placeholder with your voice ID.
 

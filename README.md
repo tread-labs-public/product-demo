@@ -32,16 +32,21 @@ npm install --save-dev @tread-labs/product-demo
 
 Install it before you use `npx`. Without that, `npx product-demo` fetches a different package that has the same short name.
 
-Make the example film first. It shows a small made-up task app that comes with Product Demo:
+Make the example film first. It shows a task app included with Product Demo.
+
+**Astra 6.3 directs the film and reviews each cut independently.** Sign in with a recent Codex command line or set `OPENAI_API_KEY`. The `direct` step sends the brief, edit, selected brand details and capture images to OpenAI. It enables up to two automatic revisions per draft or export. Each review sends 48 video frames. Revisions send the reviewed frames and direction inputs again. Skip `direct` for the local example without model calls. [See what is shared and how to revise](docs/direction.md).
 
 ```bash
 npx product-demo init my-film
 npx product-demo capture my-film
+npx product-demo direct my-film --brief "Follow six tasks from the inbox into the week."
 npx product-demo stills my-film
 npx product-demo draft my-film
 ```
 
-Your preview is `my-film/out/draft.mp4`. It has music, and no voice yet.
+In the default Launch style, Astra compares three ways to show the change and designs an [animated illustration](docs/graphics.md) from the real product. This takes a separate model call. Read the concepts and lighting decisions in `out/direction.json`.
+
+Your preview is `my-film/out/draft.mp4`. It has music and no voice yet. If a review finds a problem, Astra revises the edit and makes a new cut. It stops on approval or after three cuts. Check `out/draft.qc.json` and watch the selected draft before recording a voiceover.
 
 Now make the finished film:
 
@@ -58,7 +63,7 @@ It asks how you want the voiceover, then for your lines:
 
 A coding agent asks you the same question before it starts.
 
-Your video is `my-film/out/film.mp4`. Everything runs on your machine. Nothing is uploaded, unless you choose to [record a voiceover with ElevenLabs](docs/music.md#record-the-lines-with-elevenlabs).
+Your video is `my-film/out/film.mp4`. A pass needs at least 8 out of 10 in every category and no open issues. If every cut falls short, the strongest stays on disk. The command reports `REVISE` and exits with status 1. Look in the printed `history.json` for the timed notes on each attempt.
 
 ## Styles
 
@@ -66,8 +71,8 @@ Pick one with `npx product-demo init <dir> --style <name>`. Each comes with its 
 
 | | Style | Use it for | Length |
 |---|---|---|---|
-| <img src="docs/styles/images/pro-max.jpg" width="240" alt="A planner's week beside the words: Each finds its day"> | [`pro-max`](docs/styles/pro-max.md) | A problem and its answer, told with whole screens and a number at the end | 12 to 45 seconds |
-| <img src="docs/styles/images/launch.jpg" width="240" alt="A card with bars and a big total inside green brackets"> | [`launch`](docs/film-format.md), the default | Any feature. You set every shot, cut and caption yourself. | 10 to 45 seconds |
+| <img src="docs/styles/images/pro-max.jpg" width="240" alt="A close view of the planner"> | [`pro-max`](docs/styles/pro-max.md) | A problem and its answer, told with whole screens and a number at the end | 12 to 45 seconds |
+| <img src="docs/styles/images/launch.jpg" width="240" alt="A full week of scheduled tasks in the planner"> | [`launch`](docs/film-format.md), the default | Any feature. Direct custom graphics, shots, cuts and captions. | 10 to 45 seconds |
 | <img src="docs/styles/images/signal.jpg" width="240" alt="An answer card beside a five-sided chart"> | [`signal`](docs/styles/signal.md) | A product that joins two sources and learns something | 30 seconds |
 | <img src="docs/styles/images/pixel-ember.jpg" width="240" alt="Green pixel tiles opening on a planner"> | [`pixel-ember`](docs/styles/pixel-ember.md) | One press with one clear result | 12 seconds |
 
@@ -75,7 +80,7 @@ Pick one with `npx product-demo init <dir> --style <name>`. Each comes with its 
 
 It works with React, or anything else that runs in Chrome.
 
-**The easy way is a coding agent**, such as Claude Code, in your app's repository. It reads your code to learn the feature, then writes the three JSON files. Tell it:
+A coding agent can prepare your app for capture and use the packaged director. Tell it:
 
 > Read `node_modules/@tread-labs/product-demo/skills/product-demo/SKILL.md` and make a launch film of our new search page.
 
@@ -88,7 +93,7 @@ The local package does not read your source. It copies the screens of your runni
 3. **Say what to copy.** In `capture.json`, replace `"app": "app"` with `"url": "http://localhost:3000"`. Then list the steps: go to a page, click, type, and lift the parts you want. See [docs/capture.md](docs/capture.md).
 4. **Capture.** Run `npx product-demo capture launch-film`. Look at the pictures in `lifts/`.
 5. **Set your brand.** Put your name, colour, logo, address and button text in `brand.json`. Without a logo, write `"logo": null`.
-6. **Write the edit.** Change `film.json` to use your lifts and your words. If it has a `frames` line, delete it, since your film will have its own length. Each style has its own format: see the links under [Styles](#styles).
+6. **Direct the edit.** Run `npx product-demo direct launch-film --brief "Show the search result"` with your own brief. For manual editing, change `film.json` to use your lifts and your words. If it has a `frames` line, delete it, since your film will have its own length. Each style has its own format: see the links under [Styles](#styles).
 7. **Check it.** Run `npx product-demo lint launch-film`, then `npx product-demo stills launch-film`, and look at each picture. Repeat until they are right.
 8. **Render it.** Run `npx product-demo draft launch-film` to check the motion, then add [a voiceover](#music-and-voice) and run `npx product-demo render launch-film`.
 
@@ -113,6 +118,8 @@ Put `npx` before each one, unless you installed Product Demo globally.
 |---|---|
 | `product-demo init <dir>` | Copies an example into a new or empty folder. `--style <name>` picks which one. |
 | `product-demo capture <dir>` | Runs `capture.json` and saves the lifts |
+| `product-demo direct <dir>` | Writes a checked edit with Astra 6.3. Use `--brief` for the story or `--revise` for reviewer feedback. |
+| `product-demo qc <dir>` | Reviews a rendered film. Use `--draft` for a draft or `--master` for a master. |
 | `product-demo song <dir> --music <file>` | Cuts the film to a song. See [Music and voice](#music-and-voice). |
 | `product-demo voice <dir>` | Records the lines in `voice.json` with your own ElevenLabs account, and asks for your key. `--built-in` uses your computer's voice and needs no key, but the result may not be as good. See [docs/music.md](docs/music.md#record-the-lines-with-elevenlabs). |
 | `product-demo lint <dir>` | Checks `film.json` and `brand.json` against your lifts |
@@ -122,7 +129,7 @@ Put `npx` before each one, unless you installed Product Demo globally.
 | `product-demo --help` | Lists the commands |
 | `product-demo --version` | Shows the version |
 
-`render` takes these options. `draft` takes all but `--master`.
+Use `--polish` to try automatic revisions on a manual edit. Use `--qc` for one review without revisions or `--offline` for a local export. Only `render` accepts `--master`. Both exports must pass for the same edit. See [automatic revisions and narration](docs/direction.md#review-and-revise).
 
 | Option | What it does |
 |---|---|

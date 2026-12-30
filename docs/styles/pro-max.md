@@ -1,6 +1,6 @@
 # The pro-max style
 
-A calm, dark film about one problem and its answer. It shows whole screens of your app. The camera moves in on one part at a time, with a short line beside it. A card then proves the result with numbers, and the film ends on your brand.
+A calm, dark film about one problem and its answer. It shows whole screens of your app. The camera moves in on one part at a time, with a short caption beside or above it. A card then proves the result with numbers, and the film ends on your brand.
 
 Use it when your screens tell the story and you have a number, or a short list of steps, to end on. Use the `launch` style when you want to set each card, cut and light yourself.
 
@@ -82,16 +82,16 @@ You write what each step means. The style sets the timing, the camera, the type 
 |---|---|
 | `style` | `"pro-max"` |
 | `goal` | `"launch"`, `"walkthrough"`, `"explainer"` or `"recap"`. It sets the [pace](#goals-and-length). |
-| `title` | Two lines, 1 to 22 characters each. Name the problem. |
+| `title` | Two phrases, 1 to 22 characters each. Name the problem. |
 | `steps` | 1 to 5 [steps](#steps) |
 | `proof` | The [proof](#proof) |
-| `close` | Two lines, 1 to 22 characters each. Name the payoff. |
+| `close` | Two phrases, 1 to 22 characters each. Name the payoff. |
 | `soundtrack` | Optional. The song the film is cut to. `npx product-demo song` writes it. See [music.md](../music.md#soundtrack). |
 | `id` | Optional. Letters, digits, `_` and `-`. |
 | `brief` | Optional. A note to yourself. The film does not show it. |
 | `lifts` | Optional. The folder of the lifts inside the project. `"lifts"` if you leave it out. |
 
-In each pair of lines, the first is white and the second is in your brand colour. Your logo, or your name, and your address come from `brand.json`. This style does not use `button` or `fine`.
+The first phrase is white and the second uses your brand colour. Your logo, or your name, and your address come from `brand.json`. This style does not use `button` or `fine`.
 
 ## steps
 
@@ -100,22 +100,29 @@ In each pair of lines, the first is white and the second is in your brand colour
 | `lift` | The name of a lift |
 | `part` | The part the camera rests on, such as `"plan"` or `"row.2"` |
 | `action` | `"press"`: a pointer comes in and clicks the part. `"inspect"`: a calm look. `"reveal"`: something new, with a white light. |
-| `caption` | Two lines, 1 to 19 characters each |
+| `caption` | Two phrases, 1 to 19 characters each |
 | `layers` | Optional. Up to 8 other parts that rise into place one after the other. After the first step, they wait for the camera to arrive. |
-| `hold` | Optional. 0 to 90 extra frames of rest. 30 frames are one second. |
+| `highlight` | Optional on a reveal. Name one smaller part inside the revealed area. A still outline marks the part once it lands. |
+| `hold` | Optional. Add up to 90 frames of rest. An inspection can also use −15 to −1 to trim a short beat. 30 frames are one second. |
 
-The first step opens on the whole screen for one second before the camera moves in. The caption takes the side the part is not on.
+The first step shows the whole screen for one second before the camera moves in. A press centres the control below a single line of text. A reveal uses the same layout when the part is more than 1.3 times as wide as it is tall. Other shots put the two phrases on separate lines beside the part.
+
+For a wide reveal, set `hold` to 24 frames or more to give the viewer a closer look. When the shot has enough time, the caption clears and the camera moves in on the result. The next shot starts from that closer view if it shares the screen or target.
+
+In the Tasklorn example, `task.5` on the `before` screen selects the booking for the string band. After the press, `stone.1` shows the same booking on Monday. Use `row.1` for the entire Monday row on either screen, or `lanes` for the full week on `after`.
 
 A lift that was saved as a flat image can be inspected or revealed. It cannot be pressed, and it has no `layers`.
 
 ## proof
+
+The opening graphic uses your proof data. An allocation divides a dial into shares. A comparison draws bars, a trend draws a line and a sequence shows one marker per step. The proof card shows the details near the end.
 
 | Key | Value |
 |---|---|
 | `kind` | One of the four kinds below |
 | `label` | What the numbers are, 1 to 27 characters |
 | `items` | 2 to 5 items, each with a `label` of 1 to 16 characters |
-| `caption` | Two lines, 1 to 19 characters each |
+| `caption` | Two phrases, 1 to 19 characters each |
 | `unit` | Optional. `"%"`, one currency sign such as `"$"`, or a word of up to 7 letters such as `"h"`. A sequence has none. |
 
 | Kind | Shows | Each item has |
@@ -150,7 +157,7 @@ The first step is one second longer. `hold` adds to its own step. With a `soundt
 - **End on the number.** Make the last step the total, then use an `allocation` with the same total.
 - **Keep numbers true.** The same figure must read the same in your app, the captions and the card.
 - **A dark screen suits it best.** A light app works too. The film dims all but the part in focus.
-- **Pick a clear brand colour.** It carries the second line of every caption on near black.
+- **Pick a clear brand colour.** It carries the second phrase of every caption on near black.
 
 ## Lint codes
 

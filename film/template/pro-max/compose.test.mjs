@@ -109,3 +109,31 @@ test('a film that cannot play publishes why', { timeout: 60_000 }, async () => {
     await open(film, async (page) => assert.match(await page.evaluate(() => window.__film.error), code));
   }
 });
+
+test('a held wide reveal clears its caption, enlarges the result, and hands that pose to the next step', { timeout: 90_000 }, async () => {
+  const film = structuredClone(FILM);
+  film.steps[1].hold = 45;
+  film.steps[1].highlight = 'job.1';
+  await open(film, async (page) => {
+    const { land, end } = plan(film).shots[2];
+    const frames = await page.evaluate((times) => {
+      const root = [...document.querySelectorAll('#stage *')].find((n) => n.shadowRoot).shadowRoot;
+      const caption = [...document.querySelectorAll('.pm-key')].find((n) => n.textContent === 'fit.');
+      return times.map((t) => {
+        window.__film.seek(t);
+        const { x, y, width, height } = root.querySelector('.jobs').getBoundingClientRect();
+        const mark = [...document.querySelectorAll('#stage div')].find(n => n.style.borderWidth === '3px' && n.style.borderRadius === '14px');
+        return { x, y, width, height, opacity: +getComputedStyle(caption).opacity, selected: mark?.style.display !== 'none' && +mark?.style.opacity > 0.9 };
+      });
+    }, [land + 16, land + 62, end, land + 16].map((f) => f / FPS));
+    const [initial, held, next, rewind] = frames;
+    assert.equal(initial.opacity, 1);
+    assert.equal(held.opacity, 0);
+    assert.equal(initial.selected, false);
+    assert.equal(held.selected, true);
+    assert.equal(next.selected, false);
+    assert.ok(held.width > initial.width && held.width <= 1761 && held.height <= 921);
+    for (const k of ['x', 'y', 'width', 'height']) assert.equal(held[k], next[k], k);
+    assert.deepEqual(rewind, initial);
+  });
+});
