@@ -1,0 +1,35 @@
+WEBVTT
+
+00:00:00.167 --> 00:00:03.417
+Your bids keep filling.
+Your position grows.
+
+00:00:03.433 --> 00:00:07.033
+Meet Lean, a new advanced setting
+for Liquidity Bot.
+
+00:00:07.167 --> 00:00:09.290
+As your position approaches its cap,
+
+00:00:09.300 --> 00:00:12.152
+Lean moves new bids back
+and makes them smaller.
+
+00:00:12.875 --> 00:00:16.247
+In Grid layer, open Advanced
+settings and choose Lean.
+
+00:00:16.309 --> 00:00:18.440
+Set Lean start to 50%.
+
+00:00:18.501 --> 00:00:21.037
+Below half your position cap,
+there's no lean.
+
+00:00:21.101 --> 00:00:23.781
+Above it, new bids move
+farther from the market.
+
+00:00:23.856 --> 00:00:28.751
+Set the size cut to 50%. New bids
+get smaller as you approach the cap.
